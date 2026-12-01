@@ -1,0 +1,127 @@
+"use client"
+
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
+import { Menu, X } from "lucide-react"
+import { DonateWord } from "@/components/donate-word"
+import { TwitchWatchButton } from "@/components/twitch-picker"
+
+const NAV = [
+  { href: "/", label: "Accueil" },
+  { href: "/dons", label: "Faire un don" },
+  { href: "/resume", label: "Résumé" },
+]
+
+export function SiteHeader() {
+  const pathname = usePathname()
+  const [openPath, setOpenPath] = useState<string | null>(null)
+  const open = openPath === pathname
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : ""
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenPath(null)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
+
+  return (
+    <>
+    <header
+      className={`fixed inset-x-0 top-0 z-40 border-b transition ${
+        open
+          ? "border-white/10 bg-[#08080f]"
+          : scrolled
+            ? "border-white/10 bg-[#08080f]/80 backdrop-blur-xl"
+            : "border-transparent bg-gradient-to-b from-[#08080f]/80 to-transparent"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-5 sm:h-[4.5rem] sm:px-8">
+        <Link href="/" className="flex min-w-0 items-center" aria-label="Accueil Road to Unreal Legend">
+          <span className="min-w-0 leading-none">
+            <span className="block text-[0.58rem] tracking-[0.32em] text-electric">ROAD TO</span>
+            <span className="font-display block truncate text-[1.35rem] tracking-[0.06em]">UNREAL LEGEND</span>
+          </span>
+        </Link>
+
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
+          {NAV.map((item) => {
+            const active = pathname === item.href
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`text-[0.78rem] tracking-[0.16em] uppercase transition ${
+                  active ? "text-white" : "text-white/62 hover:text-white"
+                }`}
+                aria-current={active ? "page" : undefined}
+                aria-label={item.href === "/dons" ? "Faire un don" : undefined}
+              >
+                {item.href === "/dons" ? <DonateWord /> : item.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
+            <TwitchWatchButton
+              label="Twitch"
+              className="btn btn-quiet min-h-10 px-3 sm:px-4"
+              labelClassName="hidden lg:inline"
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-quiet min-h-10 px-3 lg:hidden"
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            onClick={() => setOpenPath(open ? null : pathname)}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <span className="sr-only">{open ? "Fermer le menu" : "Ouvrir le menu"}</span>
+          </button>
+        </div>
+      </div>
+
+    </header>
+      {open ? (
+        <div id="menu-mobile" className="fixed inset-0 z-30 bg-[#08080f] px-5 pt-24 lg:hidden">
+          <nav className="flex h-full flex-col" aria-label="Navigation mobile">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="font-display border-b border-white/10 py-3 text-4xl tracking-wide"
+                aria-current={pathname === item.href ? "page" : undefined}
+                aria-label={item.href === "/dons" ? "Faire un don" : undefined}
+              >
+                {item.href === "/dons" ? <DonateWord /> : item.label}
+              </Link>
+            ))}
+            <div className="mt-6">
+              <TwitchWatchButton label="Twitch" className="btn btn-quiet min-h-10 px-3 sm:px-4" />
+            </div>
+          </nav>
+        </div>
+      ) : null}
+    </>
+  )
+}
