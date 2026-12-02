@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { eventConfig } from "@/config/event"
 import { DonateButton, TwitchChannels } from "@/components/actions"
+import { DonateGate } from "@/components/donate-gate"
 import { ControlMark, CrystalMark, InfinityMark } from "@/components/icons"
 import { Container, CountUp, Reveal } from "@/components/ui"
 import type { PaymentDesk } from "@/lib/payments"
@@ -38,7 +39,7 @@ export function Hero() {
           À partir du {eventConfig.startDay}
           <span className="ml-3 text-white/70">{eventConfig.startYear}</span>
         </p>
-        <h1 className="font-display mt-4 max-w-[14ch] text-[clamp(3.5rem,9vw,8rem)] leading-[0.82] tracking-[0.03em] [text-shadow:0_10px_40px_rgba(8,8,15,0.65)]">
+        <h1 className="font-display mt-4 max-w-[14ch] text-[clamp(2.7rem,13vw,8rem)] leading-[0.82] tracking-[0.03em] [text-shadow:0_10px_40px_rgba(8,8,15,0.65)]">
           <span className="block">ROAD TO</span>
           <span className="text-aurora block">UNREAL LEGEND</span>
         </h1>
@@ -82,7 +83,7 @@ export function Concept() {
                 <span className="font-display text-4xl text-white/30">{feature.index}</span>
                 <div className="flex items-center gap-4 text-unreal">
                   <Icon />
-                  <h3 className="font-display text-4xl tracking-[0.04em] text-white uppercase">
+                  <h3 className="font-display text-[clamp(1.7rem,7vw,2.25rem)] tracking-[0.04em] text-white uppercase md:text-4xl">
                     {feature.title}
                   </h3>
                 </div>
@@ -209,9 +210,9 @@ export function SupportRail({ desk }: { desk: PaymentDesk }) {
               <p className="mt-5 max-w-md text-lg text-white/70">
                 Faites un don et compliquez notre ascension vers Unreal Legend.
               </p>
-              <Link href="/dons" className="btn btn-primary mt-8">
+              <DonateGate className="btn btn-primary mt-8" ariaLabel="Accéder aux dons">
                 Accéder aux dons
-              </Link>
+              </DonateGate>
             </div>
             <ul className="glass-line divide-y divide-white/10 rounded-[1.5rem]">
               {METHODS.map((method) => {

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { DonateGate } from "@/components/donate-gate"
 import { DonateWord } from "@/components/donate-word"
 import { TwitchWatchButton } from "@/components/twitch-picker"
 
@@ -35,13 +36,15 @@ export function SiteFooter() {
           <ul className="mt-4 space-y-2">
             {NAV.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="text-sm text-white/72 hover:text-white"
-                  aria-label={item.href === "/dons" ? "Faire un don" : undefined}
-                >
-                  {item.href === "/dons" ? <DonateWord /> : item.label}
+                {item.href === "/dons" ? (
+                  <DonateGate className="donate-trigger text-sm text-white/72 hover:text-white" ariaLabel="Faire un don">
+                    <DonateWord />
+                  </DonateGate>
+                ) : (
+                <Link href={item.href} className="text-sm text-white/72 hover:text-white">
+                  {item.label}
                 </Link>
+                )}
               </li>
             ))}
           </ul>

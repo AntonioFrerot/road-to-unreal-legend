@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
+import { DonateGate } from "@/components/donate-gate"
 import { DonateWord } from "@/components/donate-word"
 import { TwitchWatchButton } from "@/components/twitch-picker"
 
@@ -65,6 +66,15 @@ export function SiteHeader() {
           {NAV.map((item) => {
             const active = pathname === item.href
             return (
+              item.href === "/dons" ? (
+                <DonateGate
+                  key={item.href}
+                  className="donate-trigger text-[0.78rem] tracking-[0.16em] text-white/62 uppercase transition hover:text-white"
+                  ariaLabel="Faire un don"
+                >
+                  <DonateWord />
+                </DonateGate>
+              ) : (
               <Link
                 key={item.href}
                 href={item.href}
@@ -72,10 +82,10 @@ export function SiteHeader() {
                   active ? "text-white" : "text-white/62 hover:text-white"
                 }`}
                 aria-current={active ? "page" : undefined}
-                aria-label={item.href === "/dons" ? "Faire un don" : undefined}
               >
-                {item.href === "/dons" ? <DonateWord /> : item.label}
+                {item.label}
               </Link>
+              )
             )
           })}
         </nav>
@@ -106,15 +116,24 @@ export function SiteHeader() {
         <div id="menu-mobile" className="fixed inset-0 z-30 bg-[#08080f] px-5 pt-24 lg:hidden">
           <nav className="flex h-full flex-col" aria-label="Navigation mobile">
             {NAV.map((item) => (
+              item.href === "/dons" ? (
+                <DonateGate
+                  key={item.href}
+                  className="donate-trigger font-display block w-full border-b border-white/10 py-3 text-left text-4xl tracking-wide"
+                  ariaLabel="Faire un don"
+                >
+                  <DonateWord />
+                </DonateGate>
+              ) : (
               <Link
                 key={item.href}
                 href={item.href}
                 className="font-display border-b border-white/10 py-3 text-4xl tracking-wide"
                 aria-current={pathname === item.href ? "page" : undefined}
-                aria-label={item.href === "/dons" ? "Faire un don" : undefined}
               >
-                {item.href === "/dons" ? <DonateWord /> : item.label}
+                {item.label}
               </Link>
+              )
             ))}
             <div className="mt-6">
               <TwitchWatchButton label="Twitch" className="btn btn-quiet min-h-10 px-3 sm:px-4" />
