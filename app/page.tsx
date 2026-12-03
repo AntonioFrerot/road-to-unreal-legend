@@ -6,9 +6,7 @@ import {
   Hero,
   PodiumPreview,
   StatsBand,
-  SupportRail,
 } from "@/components/home-sections"
-import { loadPaymentDesk } from "@/lib/payments"
 import { loadPublicStats } from "@/lib/stats"
 
 export default function HomePage() {
@@ -26,11 +24,10 @@ export default function HomePage() {
 
 async function LiveHome() {
   await connection()
-  const [stats, desk] = await Promise.all([loadPublicStats(), loadPaymentDesk()])
+  const stats = await loadPublicStats()
   return (
     <>
       <StatsBand stats={stats} />
-      <SupportRail desk={desk} />
       <PodiumPreview leaders={stats.leaders.slice(0, 3)} ready={stats.ledgerReady} />
     </>
   )

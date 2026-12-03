@@ -664,7 +664,314 @@ body {
   }
 }
 
-button.donate-trigger {
+.museum {
+  display: grid;
+  gap: 3.25rem;
+}
+
+.museum-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 1rem;
+}
+
+.museum-pedestal {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0 1.4rem;
+}
+
+.challenge {
+  --rx: 0deg;
+  --ry: 0deg;
+  --lift: 0px;
+  --gx: 50%;
+  --gy: 24%;
+  --shine: 0.3;
+  display: block;
+  width: 100%;
+  color: #ffffff;
+  text-decoration: none;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  perspective: 1200px;
+}
+
+.challenge:focus-visible .challenge-plate {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 2px #38bdf8;
+}
+
+.challenge-body {
+  display: block;
+  border-radius: 1.35rem;
+  transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.16s ease-out, box-shadow 0.16s ease-out;
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.34);
+}
+
+.challenge:hover .challenge-body {
+  box-shadow: 0 32px 48px rgba(0, 0, 0, 0.5);
+}
+
+.challenge-plate {
+  position: relative;
+  display: flex;
+  min-height: 13.5rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  overflow: hidden;
+  clip-path: inset(0 round 1.35rem);
+  border-radius: 1.35rem;
+  padding: 1.2rem 1.2rem 1.25rem;
+}
+
+.challenge-center {
+  width: min(100%, 28rem);
+}
+
+.challenge-rare {
+  width: min(100%, 34rem);
+}
+
+.challenge-center .challenge-plate {
+  min-height: 20rem;
+  padding: 1.8rem 1.7rem;
+}
+
+.challenge-rare .challenge-plate {
+  min-height: 22rem;
+  padding: 2rem 1.8rem;
+}
+
+.challenge-buy {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(8, 8, 15, 0.55);
+  padding: 0.32rem 0.62rem 0.32rem 0.48rem;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.challenge-buy svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.challenge-buy circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.challenge-center .challenge-buy,
+.challenge-rare .challenge-buy {
+  top: 1.05rem;
+  left: 1.05rem;
+  gap: 0.48rem;
+  padding: 0.42rem 0.78rem 0.42rem 0.58rem;
+  font-size: 0.78rem;
+}
+
+.challenge-center .challenge-buy svg,
+.challenge-rare .challenge-buy svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.challenge-motif {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.95rem;
+  z-index: 1;
+  width: 2.7rem;
+  height: 2.7rem;
+  opacity: 0.9;
+}
+
+.challenge-center .challenge-motif,
+.challenge-rare .challenge-motif {
+  width: 3.6rem;
+  height: 3.6rem;
+}
+
+.challenge-price {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  line-height: 0.85;
+  letter-spacing: 0.03em;
+}
+
+.challenge-center .challenge-price,
+.challenge-rare .challenge-price {
+  font-size: clamp(3rem, 6vw, 4.8rem);
+}
+
+.challenge-title {
+  position: relative;
+  z-index: 1;
+  max-width: 22ch;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.challenge-center .challenge-title,
+.challenge-rare .challenge-title {
+  max-width: 16ch;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+}
+
+.challenge-foil,
+.challenge-glare {
+  position: absolute;
+  pointer-events: none;
+}
+
+.challenge-foil {
+  inset: -40%;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, calc(var(--shine) * 0.42)) 50%,
+    transparent 62%
+  );
+  transform: translateX(-28%);
+}
+
+.challenge-center .challenge-foil,
+.challenge-rare .challenge-foil {
+  animation: card-foil 3.6s ease-in-out infinite;
+}
+
+.challenge-rare .challenge-foil {
+  animation-duration: 2.8s;
+}
+
+.challenge-glare {
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    rgba(255, 255, 255, calc(var(--shine) * 0.34)),
+    transparent 42%
+  );
+}
+
+.challenge-asia {
+  color: #d7f4ff;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.35), transparent 42%),
+    linear-gradient(165deg, #12384a, #08141c 70%);
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-chair {
+  color: #e7dcff;
+  background: linear-gradient(165deg, #2c2458, #100e18 72%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-blind {
+  color: #f2f2f4;
+  background: linear-gradient(180deg, #12121a, #07070c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 34px rgba(0, 0, 0, 0.42);
+}
+
+.challenge-fps {
+  color: #d5f3ff;
+  background:
+    repeating-linear-gradient(180deg, rgba(56, 189, 248, 0.09) 0 1px, transparent 1px 8px),
+    linear-gradient(165deg, #143246, #090f1c);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.35), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-legend {
+  color: #ffe7b0;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 214, 120, 0.28), transparent 40%),
+    linear-gradient(165deg, #3a2c16, #140f22 68%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 170, 0.45), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-shield {
+  color: #e7eef8;
+  background: linear-gradient(165deg, #2a384c, #101722 72%);
+  box-shadow: inset 0 1px 0 rgba(214, 222, 235, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-pick {
+  color: #ffd7b0;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(232, 146, 74, 0.28), transparent 40%),
+    linear-gradient(165deg, #3a2618, #120e14 72%);
+  box-shadow: inset 0 1px 0 rgba(255, 196, 140, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+.challenge-together {
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.32), transparent 36%),
+    linear-gradient(165deg, #c4b5fd 0%, #7c3aed 46%, #2e1065 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 24px 50px rgba(76, 29, 149, 0.4);
+}
+
+.challenge-lobby {
+  color: #1a1024;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.7), transparent 34%),
+    linear-gradient(165deg, #fff6e4 0%, #f0c56a 24%, #8b5cf6 70%, #1a1028 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 26px 54px rgba(240, 197, 106, 0.22);
+}
+
+.challenge-lobby .challenge-title {
+  color: rgba(20, 8, 31, 0.82);
+}
+
+@keyframes card-foil {
+  0%,
+  45% {
+    transform: translateX(-55%);
+  }
+  70%,
+  100% {
+    transform: translateX(55%);
+  }
+}
+
+.starea-history {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 1.5rem;
+  background: rgba(8, 8, 15, 0.9);
+  padding: 1.4rem 1.2rem;
+}
+
+.donate-trigger {
   border: 0;
   background: transparent;
   padding: 0;

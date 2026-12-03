@@ -2,10 +2,8 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { eventConfig } from "@/config/event"
 import { DonateButton, TwitchChannels } from "@/components/actions"
-import { DonateGate } from "@/components/donate-gate"
 import { ControlMark, CrystalMark, InfinityMark } from "@/components/icons"
 import { Container, CountUp, Reveal } from "@/components/ui"
-import type { PaymentDesk } from "@/lib/payments"
 import type { RankedDonor } from "@/lib/ranking"
 import type { PublicStats } from "@/lib/stats"
 import { Podium } from "@/components/podium"
@@ -169,73 +167,6 @@ export function StatsBand({
                 )
               }
             />
-          </div>
-        </Reveal>
-      </Container>
-    </section>
-  )
-}
-
-const METHODS = [
-  { id: "paypal", name: "PayPal", text: "Redirection vers la page de don." },
-  { id: "carte", name: "Carte bancaire", text: "Paiement sécurisé via Stripe Checkout." },
-  { id: "apple", name: "Apple Pay", text: "Proposé dans Stripe si l’appareil le permet." },
-  { id: "google", name: "Google Pay", text: "Proposé dans Stripe si l’appareil le permet." },
-  { id: "streamlabs", name: "Streamlabs", text: "Page de dons du live." },
-  { id: "streamelements", name: "StreamElements", text: "Page de dons du live." },
-  { id: "crypto", name: "Cryptomonnaies", text: "Adresse et réseau affichés avant le transfert." },
-] as const
-
-export function SupportRail({ desk }: { desk: PaymentDesk }) {
-  const cryptoReady = desk.assets.some((asset) => asset.ready)
-  const availability: Record<(typeof METHODS)[number]["id"], boolean> = {
-    paypal: Boolean(desk.paypalUrl),
-    carte: desk.stripeReady,
-    apple: desk.stripeReady,
-    google: desk.stripeReady,
-    streamlabs: Boolean(desk.streamlabsUrl),
-    streamelements: Boolean(desk.streamelementsUrl),
-    crypto: cryptoReady,
-  }
-
-  return (
-    <section id="dons" className="scroll-mt-28 py-24 md:py-32">
-      <Container>
-        <Reveal>
-          <div className="grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-            <div>
-              <h2 className="font-display text-[clamp(3rem,6vw,5.6rem)] leading-[0.86] tracking-[0.03em]">
-                VOUS AVEZ LE POUVOIR DE TOUT CHANGER
-              </h2>
-              <p className="mt-5 max-w-md text-lg text-white/70">
-                Faites un don et compliquez notre ascension vers Unreal Legend.
-              </p>
-              <DonateGate className="btn btn-primary mt-8" ariaLabel="Accéder aux dons">
-                Accéder aux dons
-              </DonateGate>
-            </div>
-            <ul className="glass-line divide-y divide-white/10 rounded-[1.5rem]">
-              {METHODS.map((method) => {
-                const ready = availability[method.id]
-                return (
-                  <li key={method.id} className="flex items-center justify-between gap-4 px-5 py-4">
-                    <div>
-                      <p className="font-medium">{method.name}</p>
-                      <p className="text-sm text-white/55">{method.text}</p>
-                    </div>
-                    {ready ? (
-                      <Link href={`/dons#${method.id}`} className="btn btn-quiet min-h-10 shrink-0 px-3">
-                        Donner
-                      </Link>
-                    ) : (
-                      <span className="shrink-0 text-xs tracking-[0.14em] text-white/40 uppercase">
-                        Prochainement
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
           </div>
         </Reveal>
       </Container>
