@@ -10,9 +10,9 @@ export const twitchChannels = [
     url: "https://www.twitch.tv/antoniofrerot",
   },
   {
-    id: "les2arabes",
-    name: "les2arabes",
-    url: "https://www.twitch.tv/les2arabes",
+    id: "andrewfrerot",
+    name: "andrewfrerot",
+    url: "https://www.twitch.tv/andrewfrerot",
   },
 ] as const
 
