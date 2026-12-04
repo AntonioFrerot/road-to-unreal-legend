@@ -2,13 +2,13 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { connection } from "next/server"
 import { donationGoals, currentDonationGoal } from "@/config/goals"
-import { Container, CountUp } from "@/components/ui"
+import { Container } from "@/components/ui"
 import { loadPublicStats } from "@/lib/stats"
-import { formatEuro, formatInt } from "@/lib/text"
+import { formatEuro } from "@/lib/text"
 
 export const metadata: Metadata = {
   title: "Résumé",
-  description: "Retours au lobby et prochain objectif de dons de Road to Unreal Legend.",
+  description: "Prochain objectif de dons de Road to Unreal Legend.",
 }
 
 export default function ResumePage() {
@@ -84,18 +84,6 @@ async function ResumeFigures() {
             )
           })}
         </ol>
-      </section>
-
-      <section className="glass-line rounded-[1.6rem] px-6 py-8 sm:px-8">
-        <p className="text-xs tracking-[0.22em] text-white/55 uppercase">Retours au lobby</p>
-        <p className="font-display mt-3 text-7xl leading-none tracking-wide sm:text-8xl">
-          {stats.lobbyReturns === null ? "—" : <CountUp value={stats.lobbyReturns} mode="int" />}
-        </p>
-        <p className="mt-3 text-sm text-white/55">
-          {stats.lobbyReturns === null
-            ? "Données indisponibles"
-            : `${formatInt(stats.lobbyReturns)} retour${stats.lobbyReturns > 1 ? "s" : ""} enregistré${stats.lobbyReturns > 1 ? "s" : ""}`}
-        </p>
       </section>
     </Container>
   )

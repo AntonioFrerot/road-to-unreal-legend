@@ -116,7 +116,8 @@ export function PrizeWheel() {
   }, [open])
 
   const wait = account?.nextSpinAt && now != null ? delayLabel(account.nextSpinAt, now) : null
-  const locked = Boolean(account && (!account.hasDonated || wait))
+  const needsDonation = Boolean(account && !account.hasDonated)
+  const locked = Boolean(account && (needsDonation || wait))
 
   function openWheel() {
     setNow(Date.now())
@@ -247,7 +248,18 @@ export function PrizeWheel() {
                 <image href="/jeton.png" x="104" y="104" width="32" height="32" />
               </svg>
             </div>
-            <button type="button" className="btn btn-primary mt-5 w-full" disabled={spinning || locked} onClick={() => void spin()}>
+            <button
+              type="button"
+              className="btn btn-primary mt-5 w-full"
+              disabled={spinning || (locked && !needsDonation)}
+              onClick={() => {
+                if (needsDonation) {
+                  openRecharge()
+                  return
+                }
+                void spin()
+              }}
+            >
               {buttonLabel}
             </button>
             {account && !account.hasDonated ? (

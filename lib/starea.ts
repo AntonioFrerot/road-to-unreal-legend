@@ -15,6 +15,43 @@ const filePath = path.join(process.cwd(), "data", "starea-history.json")
 const tempPath = path.join(process.cwd(), "data", "starea-history.json.tmp")
 const memory = new Map<string, StareaDonation>()
 
+export type StareaStanding = {
+  name: string
+  amountCents: number
+}
+
+let standings: StareaStanding[] = []
+let globalCents = 0
+
+function eurosToCents(value: unknown) {
+  const amount = typeof value === "number" ? value : typeof value === "string" ? Number(value.replace(",", ".")) : NaN
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100_000) return null
+  return Math.round(amount * 100)
+}
+
+function captureCampaign(payload: unknown) {
+  if (!payload || typeof payload !== "object") return
+  const root = payload as Record<string, unknown>
+  const snapshot = root.snapshot && typeof root.snapshot === "object" ? (root.snapshot as Record<string, unknown>) : root
+  const global = eurosToCents(snapshot.globalTotal)
+  if (global) globalCents = global
+  if (!Array.isArray(snapshot.personalTop)) return
+  const next: StareaStanding[] = []
+  for (const item of snapshot.personalTop) {
+    if (!item || typeof item !== "object") continue
+    const row = item as Record<string, unknown>
+    const name = sanitizeDisplayName(row.pseudo ?? row.name)
+    const amountCents = eurosToCents(row.total ?? row.amount)
+    if (!name || !amountCents) continue
+    next.push({ name, amountCents })
+  }
+  if (next.length) standings = next
+}
+
+export function stareaCampaign() {
+  return { standings, globalCents }
+}
+
 async function widgetKey() {
   await connection()
   return process.env.STAREA_WIDGET_KEY?.trim() || ""
@@ -129,6 +166,7 @@ export async function syncStareaHistory(): Promise<StareaDonation[]> {
 
   try {
     const payload = await fetchTick()
+    captureCampaign(payload)
     const found: StareaDonation[] = []
     collect(payload, found)
     let changed = false
