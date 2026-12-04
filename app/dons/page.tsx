@@ -5,7 +5,7 @@ import { ChallengeGallery } from "@/components/challenge-cards"
 import { DonateNotice } from "@/components/donate-notice"
 import { PurchaseHistory } from "@/components/starea-history"
 import { Container } from "@/components/ui"
-import { listPurchases } from "@/lib/accounts"
+import { listEventBoards } from "@/lib/accounts"
 import { syncBalances } from "@/lib/sync-balance"
 
 export const metadata: Metadata = {
@@ -38,6 +38,6 @@ export default function DonatePage() {
 async function History() {
   await connection()
   await syncBalances()
-  const purchases = await listPurchases()
-  return <PurchaseHistory initial={purchases} />
+  const boards = await listEventBoards()
+  return <PurchaseHistory initial={boards} />
 }

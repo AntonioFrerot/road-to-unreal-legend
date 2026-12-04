@@ -1,5 +1,5 @@
 import { connection, NextResponse } from "next/server"
-import { buyCard, listPurchases } from "@/lib/accounts"
+import { buyCard, listEventBoards, listPurchases } from "@/lib/accounts"
 import { allowRequest, clientKey } from "@/lib/rate-limit"
 import { readSession } from "@/lib/session"
 import { syncBalances } from "@/lib/sync-balance"
@@ -7,8 +7,9 @@ import { syncBalances } from "@/lib/sync-balance"
 export async function GET() {
   await connection()
   await syncBalances()
+  const boards = await listEventBoards()
   const purchases = await listPurchases()
-  return NextResponse.json({ purchases }, { headers: { "Cache-Control": "no-store" } })
+  return NextResponse.json({ ...boards, purchases }, { headers: { "Cache-Control": "no-store" } })
 }
 
 export async function POST(request: Request) {

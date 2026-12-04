@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Shield, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
 import { challenges } from "@/config/challenges"
@@ -20,13 +20,78 @@ type Purchase = {
   players?: Array<"antonio" | "andrew">
 }
 
-export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
+type EventBoards = {
+  current: Purchase | null
+  upcoming: Purchase[]
+  past: Purchase[]
+}
+
+function eventTitles(purchase: Purchase) {
+  return purchase.titles && purchase.titles.length > 1 ? purchase.titles : [purchase.title]
+}
+
+function eventLabel(purchase: Purchase) {
+  const titles = eventTitles(purchase)
+  if (titles.length === 1) return `« ${titles[0]} »`
+  if (titles.length === 2) return `« ${titles[0]} » et « ${titles[1]} »`
+  return `${titles.slice(0, -1).map((title) => `« ${title} »`).join(", ")} et « ${titles[titles.length - 1]} »`
+}
+
+function EventCards({ purchase }: { purchase: Purchase }) {
+  const titles = eventTitles(purchase)
+  return (
+    <span className="event-cards">
+      {titles.map((title) => {
+        const challenge = challenges.find((item) => item.title === title)
+        const alone = titles.length === 1
+        return <ChallengeMini key={title} title={title} cents={alone ? purchase.cents : cardJetons(challenge?.cents ?? purchase.cents)} />
+      })}
+    </span>
+  )
+}
+
+function EventIdentity({ purchase }: { purchase: Purchase }) {
+  return (
+    <span className="event-head">
+      {purchase.hasAvatar ? (
+        <img src={`/api/avatars/${purchase.accountId}`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
+          {purchase.pseudo.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
+    </span>
+  )
+}
+
+function EventBlock({
+  title,
+  empty,
+  items,
+}: {
+  title: string
+  empty: string
+  items: ReactNode[]
+}) {
+  return (
+    <section className="starea-history" aria-live="polite">
+      <h2 className="font-display text-3xl tracking-[0.04em]">{title}</h2>
+      {items.length > 0 ? <ol className="mt-4 divide-y divide-white/10">{items}</ol> : <p className="mt-4 text-white/60">{empty}</p>}
+    </section>
+  )
+}
+
+export function PurchaseHistory({ initial }: { initial: EventBoards }) {
   const { account, refresh, openAuth, openRecharge } = useAccount()
-  const [purchases, setPurchases] = useState(initial)
+  const [boards, setBoards] = useState(initial)
   const [target, setTarget] = useState<Purchase | null>(null)
+  const [finishTarget, setFinishTarget] = useState<Purchase | null>(null)
   const [error, setError] = useState("")
+  const [finishError, setFinishError] = useState("")
   const [defending, setDefending] = useState(false)
-  useDialogScrollLock(Boolean(target && account))
+  const [finishing, setFinishing] = useState(false)
+  useDialogScrollLock(Boolean((target && account) || (finishTarget && account?.admin)))
 
   useEffect(() => {
     let stopped = false
@@ -34,8 +99,22 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
       try {
         const response = await fetch("/api/purchases", { cache: "no-store" })
         if (!response.ok) return
-        const payload = (await response.json()) as { purchases?: Purchase[] }
-        if (!stopped && Array.isArray(payload.purchases)) setPurchases(payload.purchases)
+        const payload = (await response.json()) as Partial<EventBoards>
+        if (
+          stopped ||
+          (payload.current !== null && payload.current !== undefined && typeof payload.current !== "object") ||
+          (payload.upcoming !== undefined && !Array.isArray(payload.upcoming)) ||
+          (payload.past !== undefined && !Array.isArray(payload.past))
+        ) {
+          return
+        }
+        if (payload.current !== undefined || payload.upcoming || payload.past) {
+          setBoards({
+            current: payload.current ?? null,
+            upcoming: payload.upcoming ?? [],
+            past: payload.past ?? [],
+          })
+        }
       } catch {
         // Le prochain passage réessaiera.
       }
@@ -60,8 +139,14 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
     setTarget(purchase)
   }
 
+  function askFinish(purchase: Purchase) {
+    if (!account?.admin) return
+    setFinishError("")
+    setFinishTarget(purchase)
+  }
+
   async function confirmDefend() {
-    if (!target || !account || account.id === target.accountId || account.balanceCents < target.cents) return
+    if (!target || !account || account.id === target.accountId || account.balanceCents < defendCost(target)) return
     setDefending(true)
     setError("")
     try {
@@ -85,15 +170,28 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
     }
   }
 
-  function eventTitles(purchase: Purchase) {
-    return purchase.titles && purchase.titles.length > 1 ? purchase.titles : [purchase.title]
-  }
-
-  function eventLabel(purchase: Purchase) {
-    const titles = eventTitles(purchase)
-    if (titles.length === 1) return `« ${titles[0]} »`
-    if (titles.length === 2) return `« ${titles[0]} » et « ${titles[1]} »`
-    return `${titles.slice(0, -1).map((title) => `« ${title} »`).join(", ")} et « ${titles[titles.length - 1]} »`
+  async function confirmFinish() {
+    if (!finishTarget || !account?.admin) return
+    setFinishing(true)
+    setFinishError("")
+    try {
+      const response = await fetch("/api/purchases/finish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: finishTarget.id }),
+      })
+      const payload = (await response.json()) as { error?: string }
+      if (!response.ok) {
+        setFinishError(payload.error || "La clôture a échoué. Réessayez.")
+        return
+      }
+      setFinishTarget(null)
+      window.dispatchEvent(new Event("rtul-purchases"))
+    } catch {
+      setFinishError("La clôture a échoué. Réessayez.")
+    } finally {
+      setFinishing(false)
+    }
   }
 
   const ownEvent = Boolean(target && account && account.id === target.accountId)
@@ -101,42 +199,62 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
   const enough = Boolean(target && account && account.balanceCents >= defendCost(target))
 
   return (
-    <section className="starea-history" aria-live="polite">
-      <h2 className="font-display text-3xl tracking-[0.04em]">Événements à venir</h2>
-      {purchases.length === 0 ? (
-        <p className="mt-4 text-white/60">Aucun événement à venir.</p>
-      ) : (
-        <ol className="mt-4 divide-y divide-white/10">
-          {purchases.map((purchase) => (
-            <li key={purchase.id} className="event-row">
-              <span className="event-main">
-                <span className="event-head">
-                  {purchase.hasAvatar ? (
-                    <img src={`/api/avatars/${purchase.accountId}`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
-                      {purchase.pseudo.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
-                </span>
-                <span className="event-cards">
-                  {eventTitles(purchase).map((title) => {
-                    const challenge = challenges.find((item) => item.title === title)
-                    const alone = eventTitles(purchase).length === 1
-                    return <ChallengeMini key={title} title={title} cents={alone ? purchase.cents : cardJetons(challenge?.cents ?? purchase.cents)} />
-                  })}
-                </span>
-              </span>
-              <button type="button" className="event-defend" onClick={() => askDefend(purchase)}>
-                <Shield aria-hidden="true" />
-                <span>Défendre</span>
-                <strong><JetonAmount count={defendCost(purchase)} /></strong>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
+    <div className="event-boards">
+      <EventBlock
+        title="Événement en cours"
+        empty="Aucun événement en cours."
+        items={
+          boards.current
+            ? [
+                <li key={boards.current.id} className={account?.admin ? "event-row" : "event-row event-row-solo"}>
+                  <span className="event-main">
+                    <EventIdentity purchase={boards.current} />
+                    <EventCards purchase={boards.current} />
+                  </span>
+                  {account?.admin ? (
+                    <button type="button" className="btn btn-primary event-finish-btn" onClick={() => askFinish(boards.current!)}>
+                      Terminer
+                    </button>
+                  ) : null}
+                </li>,
+              ]
+            : []
+        }
+      />
+
+      <EventBlock
+        title="Événements à venir"
+        empty="Aucun événement à venir."
+        items={boards.upcoming.map((purchase) => (
+          <li key={purchase.id} className="event-row">
+            <span className="event-main">
+              <EventIdentity purchase={purchase} />
+              <EventCards purchase={purchase} />
+            </span>
+            <button type="button" className="event-defend" onClick={() => askDefend(purchase)}>
+              <Shield aria-hidden="true" />
+              <span>Défendre</span>
+              <strong>
+                <JetonAmount count={defendCost(purchase)} />
+              </strong>
+            </button>
+          </li>
+        ))}
+      />
+
+      <EventBlock
+        title="Événements passés"
+        empty="Aucun événement passé."
+        items={boards.past.map((purchase) => (
+          <li key={purchase.id} className="event-row event-row-solo">
+            <span className="event-main">
+              <EventIdentity purchase={purchase} />
+              <EventCards purchase={purchase} />
+            </span>
+          </li>
+        ))}
+      />
+
       {target && account ? (
         <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setTarget(null)} />
@@ -175,6 +293,30 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
           </div>
         </div>
       ) : null}
-    </section>
+
+      {finishTarget && account?.admin ? (
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setFinishTarget(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="finish-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+            <div className="flex items-start justify-between gap-4">
+              <h2 id="finish-title" className="font-display text-4xl tracking-wide">
+                TERMINER
+              </h2>
+              <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setFinishTarget(null)}>
+                <X className="h-4 w-4" />
+                <span className="sr-only">Fermer</span>
+              </button>
+            </div>
+            <p className="mt-4 text-lg leading-7 text-white">
+              Déplacer {eventLabel(finishTarget)} vers les événements passés ?
+            </p>
+            {finishError ? <p className="mt-3 text-sm text-white">{finishError}</p> : null}
+            <button type="button" className="btn btn-primary mt-6 w-full" disabled={finishing} onClick={() => void confirmFinish()}>
+              {finishing ? "Clôture…" : "Terminer"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   )
 }

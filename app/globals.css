@@ -1355,6 +1355,11 @@ button:disabled,
   }
 }
 
+.event-boards {
+  display: grid;
+  gap: 1.25rem;
+}
+
 .starea-history {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 1.5rem;
@@ -1368,6 +1373,10 @@ button:disabled,
   align-items: start;
   gap: 1rem;
   padding: 1.15rem 0;
+}
+
+.event-row-solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .event-main {
@@ -1455,6 +1464,12 @@ button:disabled,
 .event-defend:disabled {
   cursor: not-allowed;
   opacity: 0.48;
+}
+
+.event-finish-btn {
+  margin-left: auto;
+  min-height: 2.45rem;
+  padding-inline: 1.1rem;
 }
 
 @media (max-width: 720px) {

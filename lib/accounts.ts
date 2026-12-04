@@ -35,6 +35,8 @@ type Purchase = {
   cardPlayers?: CardPlayers[]
   defendedAt?: string
   defenderId?: string
+  finishedAt?: string
+  finishedById?: string
 }
 
 export type AccountHistoryRecharge = {
@@ -289,6 +291,8 @@ function normalizeState(value: Partial<State> | null): State {
         else delete purchase.cardPlayers
         if (typeof purchase.defendedAt !== "string") delete purchase.defendedAt
         if (typeof purchase.defenderId !== "string") delete purchase.defenderId
+        if (typeof purchase.finishedAt !== "string") delete purchase.finishedAt
+        if (typeof purchase.finishedById !== "string") delete purchase.finishedById
         const titles = storedTitles(purchase.titles, purchase.title)
         if (titles) purchase.titles = titles
         else delete purchase.titles
@@ -665,13 +669,21 @@ export async function spinWheel(token: string | undefined) {
   )
 }
 
+function activePurchases(state: State) {
+  return state.purchases
+    .filter((purchase) => !purchase.defendedAt && !purchase.finishedAt)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+}
+
 export async function defendPurchase(token: string | undefined, id: string) {
   return exclusive(() =>
     update((state) => {
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous pour défendre un événement." }
       const purchase = state.purchases.find((item) => item.id === id)
-      if (!purchase || purchase.defendedAt) return { ok: false as const, error: "Cet événement n’est plus à venir." }
+      if (!purchase || purchase.defendedAt || purchase.finishedAt) return { ok: false as const, error: "Cet événement n’est plus à venir." }
+      const current = activePurchases(state)[0]
+      if (current?.id === purchase.id) return { ok: false as const, error: "L’événement en cours ne peut pas être défendu." }
       if (purchase.accountId === account.id) return { ok: false as const, error: "Vous ne pouvez pas défendre votre propre événement." }
       const defendCents = purchase.cents * 3
       if (account.balanceCents < defendCents) {
@@ -685,19 +697,50 @@ export async function defendPurchase(token: string | undefined, id: string) {
   )
 }
 
+export async function finishPurchase(token: string | undefined, id: string) {
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account || !isSiteAdmin(account.pseudo)) return { ok: false as const, error: "Cette action est réservée." }
+      const purchase = state.purchases.find((item) => item.id === id)
+      const current = activePurchases(state)[0]
+      if (!purchase || !current || purchase.id !== current.id) {
+        return { ok: false as const, error: "Cet événement n’est plus en cours." }
+      }
+      purchase.finishedAt = new Date().toISOString()
+      purchase.finishedById = account.id
+      return { ok: true as const }
+    }),
+  )
+}
+
+function presentPurchase(state: State, purchase: Purchase): PublicPurchase {
+  const account = state.accounts.find((item) => item.id === purchase.accountId)
+  return {
+    ...purchase,
+    pseudo: account?.pseudo ?? purchase.pseudo,
+    hasAvatar: Boolean(account?.avatarExt),
+    accountId: account?.id ?? purchase.accountId,
+  }
+}
+
 export async function listPurchases(): Promise<PublicPurchase[]> {
   const { state } = await load()
-  return state.purchases.filter((purchase) => !purchase.defendedAt)
-    .map((purchase) => {
-      const account = state.accounts.find((item) => item.id === purchase.accountId)
-      return {
-        ...purchase,
-        pseudo: account?.pseudo ?? purchase.pseudo,
-        hasAvatar: Boolean(account?.avatarExt),
-        accountId: account?.id ?? purchase.accountId,
-      }
-    })
-    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+  return activePurchases(state).map((purchase) => presentPurchase(state, purchase))
+}
+
+export async function listEventBoards() {
+  const { state } = await load()
+  const active = activePurchases(state).map((purchase) => presentPurchase(state, purchase))
+  const past = state.purchases
+    .filter((purchase) => Boolean(purchase.finishedAt) && !purchase.defendedAt)
+    .map((purchase) => presentPurchase(state, purchase))
+    .sort((left, right) => (right.finishedAt ?? "").localeCompare(left.finishedAt ?? ""))
+  return {
+    current: active[0] ?? null,
+    upcoming: active.slice(1),
+    past,
+  }
 }
 
 export async function accountHistory(token: string | undefined) {
@@ -773,6 +816,7 @@ export async function adminSnapshot(token: string | undefined) {
       players: purchase.players,
       cardPlayers: purchase.cardPlayers,
       defendedAt: purchase.defendedAt,
+      finishedAt: purchase.finishedAt,
     })),
   }
 }
