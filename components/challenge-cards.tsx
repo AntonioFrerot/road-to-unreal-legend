@@ -229,6 +229,12 @@ export function ChallengeGallery() {
             column-gap: 0.65rem !important;
             row-gap: 0.65rem !important;
           }
+          .museum-grid .challenge {
+            padding-bottom: calc(0.65rem - 10px) !important;
+          }
+          .museum-featured .challenge {
+            padding-bottom: 1.15rem !important;
+          }
           .museum .challenge-price {
             transform: translateY(5px) !important;
           }
@@ -236,6 +242,9 @@ export function ChallengeGallery() {
             min-height: 8.5rem !important;
             padding-left: 0.4rem !important;
             padding-right: 0.4rem !important;
+          }
+          .museum-featured {
+            margin-top: 15px !important;
           }
           .museum-grid .challenge-title {
             max-width: none !important;

@@ -21,7 +21,7 @@ type Purchase = {
 }
 
 export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
-  const { account, refresh, openAuth } = useAccount()
+  const { account, refresh, openAuth, openRecharge } = useAccount()
   const [purchases, setPurchases] = useState(initial)
   const [target, setTarget] = useState<Purchase | null>(null)
   const [error, setError] = useState("")
@@ -159,7 +159,15 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
               Vous êtes sur le point de défendre {eventLabel(target)} pour <JetonAmount count={defendCost(target)} />. Cet événement sera annulé.
             </p>
             {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
-            {!ownEvent && !enough ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour défendre cet événement.</p> : null}
+            {!ownEvent && !enough ? (
+              <p className="mt-3 text-sm text-white">
+                Solde insuffisant.{" "}
+                <button type="button" className="text-electric underline" onClick={openRecharge}>
+                  Rechargez
+                </button>
+                .
+              </p>
+            ) : null}
             {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
             <button type="button" className="btn btn-primary mt-6 w-full" disabled={defending || ownEvent || !enough} onClick={() => void confirmDefend()}>
               {defending ? "Défense…" : "Défendre"}

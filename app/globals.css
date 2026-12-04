@@ -1561,8 +1561,17 @@ button:disabled,
     row-gap: 0.65rem;
   }
 
+  .museum-grid .challenge {
+    padding-bottom: calc(0.65rem - 10px);
+  }
+
+  .museum-featured .challenge {
+    padding-bottom: 1.15rem;
+  }
+
   .museum-featured {
     grid-template-columns: 1fr;
+    margin-top: 15px;
   }
 
   .challenge-plate {

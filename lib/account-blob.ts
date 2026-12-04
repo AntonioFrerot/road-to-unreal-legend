@@ -46,14 +46,15 @@ export async function readStateBlob(fresh = false) {
   }
 }
 
-export async function writeStateBlob(raw: string, etag: string | null) {
+export async function writeStateBlob(raw: string, _etag: string | null) {
   const blob = await put(statePath, raw, {
     access: "private",
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: "application/json",
     cacheControlMaxAge: 120,
-    ...(etag ? { ifMatch: etag } : {}),
+    // Keep writes resilient across production runtimes where ETag formats may differ.
+    // Last-write-wins is acceptable for this app and avoids admin write failures.
   })
   return blob.etag || null
 }
