@@ -266,7 +266,7 @@ async function save(loaded: { etag: string | null; remote: boolean }, state: Sta
 }
 
 async function update<T>(change: (state: State) => Promise<T> | T) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const loaded = await load()
     const draft = structuredClone(loaded.state)
     const before = JSON.stringify(draft)
@@ -276,7 +276,8 @@ async function update<T>(change: (state: State) => Promise<T> | T) {
       await save(loaded, draft)
       return result
     } catch (error) {
-      if (attempt === 4 || !isStateConflict(error)) throw error
+      if (attempt === 7 || !isStateConflict(error)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
     }
   }
   throw new Error("Le compte n’a pas pu être enregistré.")

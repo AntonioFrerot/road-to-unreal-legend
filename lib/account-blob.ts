@@ -9,7 +9,11 @@ export async function usesRemoteStore() {
 }
 
 export function isStateConflict(error: unknown) {
-  return error instanceof BlobPreconditionFailedError
+  if (error instanceof BlobPreconditionFailedError) return true
+  if (!error || typeof error !== "object") return false
+  const name = "name" in error ? String(error.name) : ""
+  const message = "message" in error ? String(error.message) : ""
+  return name === "BlobPreconditionFailedError" || message.includes("ETag mismatch") || message.includes("Precondition failed")
 }
 
 export async function readStateBlob() {

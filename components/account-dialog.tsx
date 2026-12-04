@@ -45,10 +45,13 @@ export function AccountDialog({
     setError("")
     setPending(true)
     try {
+      const form = new FormData(event.currentTarget)
+      const typedPseudo = String(form.get("pseudo") ?? pseudo).trim()
+      const typedPassword = String(form.get("password") ?? password)
       const response = await fetch(mode === "create" ? "/api/accounts" : "/api/accounts/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pseudo, password }),
+        body: JSON.stringify({ pseudo: typedPseudo, password: typedPassword }),
       })
       const payload = (await response.json()) as { account?: PublicAccount; error?: string }
       if (!response.ok || !payload.account) {
@@ -99,6 +102,10 @@ export function AccountDialog({
               className="field mt-2"
               name="pseudo"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
               maxLength={24}
               value={pseudo}
               onChange={(event) => setPseudo(event.target.value)}
@@ -112,6 +119,9 @@ export function AccountDialog({
               type="password"
               name="password"
               autoComplete={mode === "create" ? "new-password" : "current-password"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="done"
               minLength={8}
               value={password}
               onChange={(event) => setPassword(event.target.value)}

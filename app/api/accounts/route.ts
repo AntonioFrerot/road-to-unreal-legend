@@ -17,12 +17,16 @@ export async function POST(request: Request) {
   }
 
   const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {}
-  const result = await createAccount({ pseudo: input.pseudo, password: input.password })
-  if (!result.ok) {
-    const status = result.error.includes("déjà utilisé") ? 409 : 400
-    return NextResponse.json({ error: result.error }, { status })
+  try {
+    const result = await createAccount({ pseudo: input.pseudo, password: input.password })
+    if (!result.ok) {
+      const status = result.error.includes("déjà utilisé") ? 409 : 400
+      return NextResponse.json({ error: result.error }, { status })
+    }
+    return withSession(NextResponse.json({ account: result.account }), result.sessionToken)
+  } catch {
+    return NextResponse.json({ error: "La création du compte a échoué. Réessayez." }, { status: 500 })
   }
-  return withSession(NextResponse.json({ account: result.account }), result.sessionToken)
 }
 
 export async function PATCH(request: Request) {
