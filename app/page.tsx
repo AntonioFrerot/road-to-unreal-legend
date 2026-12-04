@@ -1,12 +1,6 @@
 import { Suspense } from "react"
 import { connection } from "next/server"
-import {
-  Concept,
-  Finale,
-  Hero,
-  PodiumPreview,
-  StatsBand,
-} from "@/components/home-sections"
+import { Concept, Finale, Hero, PodiumPreview } from "@/components/home-sections"
 import { loadPublicStats } from "@/lib/stats"
 
 export default function HomePage() {
@@ -27,7 +21,6 @@ async function LiveHome() {
   const stats = await loadPublicStats()
   return (
     <>
-      <StatsBand stats={stats} />
       <PodiumPreview leaders={stats.leaders.slice(0, 3)} ready={stats.ledgerReady} />
     </>
   )

@@ -62,7 +62,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
+        <nav className="header-nav hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
           {NAV.map((item) => {
             const active = pathname === item.href
             return (

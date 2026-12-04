@@ -182,7 +182,7 @@ export function PodiumPreview({
   ready: boolean
 }) {
   return (
-    <section className="py-12 md:py-20">
+    <section className="pt-10 pb-2 md:pt-14 md:pb-4">
       <Container>
         <Reveal>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -204,7 +204,7 @@ export function PodiumPreview({
 
 export function Finale() {
   return (
-    <section className="relative py-28 md:py-36">
+    <section className="relative pt-8 pb-24 md:pt-10 md:pb-32">
       <Container>
         <Reveal className="flex flex-col items-center text-center">
           <h2 className="font-display max-w-5xl text-[clamp(3.4rem,8vw,7rem)] leading-[0.84] tracking-[0.03em] [text-shadow:0_0_42px_rgba(139,92,246,0.35)]">

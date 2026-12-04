@@ -26,7 +26,7 @@ export function DonateButton() {
         />
       </svg>
       <span className="btn-donate-sheen" aria-hidden="true" />
-      Voir les cartes
+      <span>Voir les cartes</span>
     </Link>
   )
 }

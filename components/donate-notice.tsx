@@ -15,7 +15,7 @@ export function DonateNotice() {
           </>
         ) : (
           <>
-            Sur la page de don, indiquez exactement le pseudo que vous utiliserez pour créer votre compte sur ce site
+            Sur la page de don, indiquez exactement le pseudo que vous utiliserez pour créer votre compte sur ce site.
           </>
         )}
       </p>
