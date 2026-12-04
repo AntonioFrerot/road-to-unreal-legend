@@ -299,15 +299,29 @@ function normalizeState(value: Partial<State> | null): State {
   }
 }
 
-async function load() {
+const remoteMemoryMs = 2 * 60 * 1000
+let remoteMemory: { state: State; etag: string | null; at: number } | null = null
+
+function rememberRemote(state: State, etag: string | null) {
+  remoteMemory = { state, etag, at: Date.now() }
+}
+
+async function load(fresh = false) {
   if (await usesRemoteStore()) {
-    const blob = await readStateBlob()
-    if (!blob.raw) return { state: emptyState(), etag: null, remote: true }
-    try {
-      return { state: normalizeState(JSON.parse(blob.raw) as Partial<State>), etag: blob.etag, remote: true }
-    } catch {
-      return { state: emptyState(), etag: blob.etag, remote: true }
+    if (!fresh && remoteMemory && Date.now() - remoteMemory.at < remoteMemoryMs) {
+      return { state: remoteMemory.state, etag: remoteMemory.etag, remote: true }
     }
+    const blob = await readStateBlob(fresh)
+    let state = emptyState()
+    if (blob.raw) {
+      try {
+        state = normalizeState(JSON.parse(blob.raw) as Partial<State>)
+      } catch {
+        return { state, etag: blob.etag, remote: true }
+      }
+    }
+    rememberRemote(state, blob.etag)
+    return { state, etag: blob.etag, remote: true }
   }
   return {
     state: normalizeState({
@@ -327,12 +341,12 @@ async function save(loaded: { etag: string | null; remote: boolean }, state: Sta
     await writeCredited(state.credited)
     return
   }
-  await writeStateBlob(JSON.stringify(state), loaded.etag)
+  rememberRemote(state, await writeStateBlob(JSON.stringify(state), loaded.etag))
 }
 
 async function update<T>(change: (state: State) => Promise<T> | T) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const loaded = await load()
+    const loaded = await load(true)
     const draft = structuredClone(loaded.state)
     const before = JSON.stringify(draft)
     const result = await change(draft)
@@ -584,9 +598,7 @@ export async function buyCard(token: string | undefined, cardsInput: unknown) {
   if (!parsed.ok) return parsed
   const cards = parsed.cards
   const titles = cards.map((card) => card.title)
-  const both = cards.some((card) => card.players.length === 2)
-  const chooses = cards.some((card) => challengeChoosesPlayer(card.title))
-  const cents = purchaseJetons(titles, both ? 2 : chooses ? 1 : 0)
+  const cents = purchaseJetons(cards)
   const union = playerIds.filter((id) => cards.some((card) => card.players.includes(id)))
   const cardPlayers = cards.filter((card) => card.players.length > 0)
   return exclusive(() =>

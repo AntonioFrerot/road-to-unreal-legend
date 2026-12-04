@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, type PointerEvent } from "react"
+import { Check, Plus, Trash2 } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
 import { challenges } from "@/config/challenges"
 import { JetonAmount } from "@/components/jeton-amount"
@@ -148,34 +149,44 @@ export function ChallengeSelect({
   added,
   focused,
   onChoose,
+  onAdd,
+  onRemove,
 }: {
   title: string
   added: boolean
   focused: boolean
   onChoose: () => void
+  onAdd: () => void
+  onRemove: () => void
 }) {
   const challenge = challenges.find((item) => item.title === title)
   if (!challenge) return null
   return (
-    <button
-      type="button"
-      className={`fusion-card${added ? " is-selected" : ""}${focused ? " is-focused" : ""}`}
-      aria-pressed={added}
-      onClick={onChoose}
-    >
-      <span className="challenge challenge-picker" style={{ ["--shine" as string]: SHINE[challenge.cents] }}>
-        <span className="challenge-body">
-          <span className={`challenge-plate challenge-${challenge.look}`}>
-            <Motif look={challenge.look} />
-            <span className="challenge-foil" />
-            <span className="challenge-price">
-              <JetonAmount count={cardJetons(challenge.cents)} />
+    <div className={`fusion-card${added ? " is-selected" : ""}${focused ? " is-focused" : ""}`}>
+      <button type="button" className="fusion-face" aria-pressed={focused} onClick={onChoose}>
+        <span className="challenge fusion-stage" style={{ ["--shine" as string]: SHINE[challenge.cents] }}>
+          <span className="challenge-body">
+            <span className={`challenge-plate challenge-${challenge.look}`}>
+              <Motif look={challenge.look} />
+              <span className="challenge-foil" />
+              <span className="challenge-price">
+                <JetonAmount count={cardJetons(challenge.cents)} />
+              </span>
+              <span className="challenge-title">{challenge.title}</span>
             </span>
-            <span className="challenge-title">{challenge.title}</span>
           </span>
         </span>
-      </span>
-    </button>
+        {added ? (
+          <span className="fusion-check" aria-hidden="true">
+            <Check strokeWidth={3} />
+          </span>
+        ) : null}
+      </button>
+      <button type="button" className={added ? "fusion-action is-remove" : "fusion-action is-add"} onClick={added ? onRemove : onAdd}>
+        {added ? <Trash2 aria-hidden="true" /> : <Plus aria-hidden="true" />}
+        {added ? "Supprimer" : "Ajouter"}
+      </button>
+    </div>
   )
 }
 

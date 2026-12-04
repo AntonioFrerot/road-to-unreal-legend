@@ -27,16 +27,14 @@ export function challengeStandsAlone(title: string) {
   return title === "Retour lobby"
 }
 
-export function purchaseJetons(titles: readonly string[], playerCount: number) {
+export function purchaseJetons(cards: readonly { title: string; players?: readonly string[] }[]) {
   let total = 0
-  let choosesPlayer = false
-  for (const title of titles) {
-    const challenge = challenges.find((item) => item.title === title)
+  for (const card of cards) {
+    const challenge = challenges.find((item) => item.title === card.title)
     if (!challenge) continue
     total += cardJetons(challenge.cents)
-    if (challengeChoosesPlayer(title)) choosesPlayer = true
+    if (challengeChoosesPlayer(card.title) && card.players?.length === 2) total += 100
   }
-  if (playerCount === 2 && choosesPlayer) total += 100
   return total
 }
 

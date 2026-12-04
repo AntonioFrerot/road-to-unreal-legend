@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { BlobNotFoundError, BlobPreconditionFailedError, del, get, head, put } from "@vercel/blob"
+import { BlobNotFoundError, BlobPreconditionFailedError, del, get, put } from "@vercel/blob"
 
 const statePath = "accounts/state.json"
 
@@ -34,38 +34,28 @@ async function readStream(stream: ReadableStream<Uint8Array>) {
   return Buffer.concat(chunks)
 }
 
-export async function readStateBlob() {
-  let etag: string | null = null
+export async function readStateBlob(fresh = false) {
   try {
-    etag = (await head(statePath)).etag || null
+    const result = await get(statePath, { access: "private", useCache: !fresh })
+    if (!result || result.statusCode !== 200 || !result.stream) return { raw: null, etag: null }
+    const raw = (await readStream(result.stream)).toString("utf8")
+    return { raw, etag: result.blob.etag || null }
   } catch (error) {
-    if (!isMissingBlob(error)) throw error
+    if (isMissingBlob(error)) return { raw: null, etag: null }
+    throw error
   }
-  const result = await get(statePath, { access: "private", useCache: false })
-  if (!result || result.statusCode !== 200 || !result.stream) {
-    if (etag) throw new BlobPreconditionFailedError()
-    return { raw: null, etag: null }
-  }
-  const raw = (await readStream(result.stream)).toString("utf8")
-  try {
-    const current = (await head(statePath)).etag || null
-    if (current !== etag) throw new BlobPreconditionFailedError()
-  } catch (error) {
-    if (error instanceof BlobPreconditionFailedError || isStateConflict(error)) throw error
-    if (!isMissingBlob(error)) throw error
-  }
-  return { raw, etag }
 }
 
 export async function writeStateBlob(raw: string, etag: string | null) {
-  await put(statePath, raw, {
+  const blob = await put(statePath, raw, {
     access: "private",
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: "application/json",
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 120,
     ...(etag ? { ifMatch: etag } : {}),
   })
+  return blob.etag || null
 }
 
 export async function writeAvatarBlob(id: string, ext: string, bytes: Buffer, type: string) {
@@ -74,12 +64,12 @@ export async function writeAvatarBlob(id: string, ext: string, bytes: Buffer, ty
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: type,
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 86_400,
   })
 }
 
 export async function readAvatarBlob(id: string, ext: string) {
-  const result = await get(`accounts/avatars/${id}.${ext}`, { access: "private", useCache: false })
+  const result = await get(`accounts/avatars/${id}.${ext}`, { access: "private" })
   if (!result || result.statusCode !== 200 || !result.stream) return null
   return readStream(result.stream)
 }

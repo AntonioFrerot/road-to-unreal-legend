@@ -11,7 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   return new NextResponse(new Uint8Array(file.bytes), {
     headers: {
       "Content-Type": file.type,
-      "Cache-Control": "private, no-store",
+      "Cache-Control": "private, max-age=300",
     },
   })
 }

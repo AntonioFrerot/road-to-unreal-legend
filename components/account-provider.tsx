@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import { Check, Plus, Trash2, X } from "lucide-react"
+import { Check, Plus, X } from "lucide-react"
 import { AccountDialog } from "@/components/account-dialog"
 import { ChallengeSelect } from "@/components/challenge-cards"
 import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
@@ -44,6 +44,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [recharge, setRecharge] = useState(false)
   const [purchase, setPurchase] = useState<ChallengeChoice | null>(null)
   const [picks, setPicks] = useState<CardPick[]>([])
+  const [drafts, setDrafts] = useState<Record<string, PlayerId[]>>({})
   const [focus, setFocus] = useState("")
   const [purchaseError, setPurchaseError] = useState("")
   const [buying, setBuying] = useState(false)
@@ -74,7 +75,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 12_000)
+    const timer = window.setInterval(() => void refresh(), 60_000)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -96,7 +97,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       return
     }
     setPurchaseError("")
-    setPicks([{ title: challenge.title, players: [] }])
+    setDrafts({})
+    setPicks([])
     setFocus(challenge.title)
     setPurchase(challenge)
   }
@@ -106,29 +108,44 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setFocus(title)
   }
 
-  function addFocused() {
+  function addCard(title: string, players: PlayerId[]) {
     setPurchaseError("")
+    setFocus(title)
+    const chosen = challengeChoosesPlayer(title) ? players : []
     setPicks((current) => {
-      if (current.some((card) => card.title === focus)) return current
-      if (challengeStandsAlone(focus) || current.some((card) => challengeStandsAlone(card.title))) return current
-      return [...current, { title: focus, players: [] }]
+      if (current.some((card) => card.title === title)) {
+        return current.map((card) => (card.title === title ? { ...card, players: chosen } : card))
+      }
+      if (challengeStandsAlone(title) || current.some((card) => challengeStandsAlone(card.title))) return current
+      return [...current, { title, players: chosen }]
     })
   }
 
-  function removeFocused() {
+  function removeCard(title: string) {
     setPurchaseError("")
-    setPicks((current) => current.filter((card) => card.title !== focus))
+    setPicks((current) => current.filter((card) => card.title !== title))
+    setDrafts((current) => {
+      const next = { ...current }
+      delete next[title]
+      return next
+    })
+    setFocus((current) => {
+      if (current !== title) return current
+      const remaining = picks.filter((card) => card.title !== title)
+      return remaining[0]?.title ?? ""
+    })
   }
 
   function togglePlayer(id: PlayerId) {
+    if (!focus || !challengeChoosesPlayer(focus)) return
     setPurchaseError("")
-    setPicks((current) =>
-      current.map((card) => {
-        if (card.title !== focus || !challengeChoosesPlayer(card.title)) return card
-        const players = card.players.includes(id) ? card.players.filter((item) => item !== id) : [...card.players, id]
-        return { ...card, players }
-      }),
-    )
+    const existing = picks.find((card) => card.title === focus)
+    const base = existing?.players ?? drafts[focus] ?? []
+    const players = base.includes(id) ? base.filter((item) => item !== id) : [...base, id]
+    if (existing) {
+      setPicks((current) => current.map((card) => (card.title === focus ? { ...card, players } : card)))
+    }
+    setDrafts((current) => ({ ...current, [focus]: players }))
   }
 
   async function confirmPurchase() {
@@ -222,13 +239,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           account={account}
           purchase={purchase}
           picks={picks}
+          drafts={drafts}
           focus={focus}
           error={purchaseError}
           buying={buying}
           onClose={() => setPurchase(null)}
           onFocus={focusCard}
-          onAdd={addFocused}
-          onRemove={removeFocused}
+          onCommit={addCard}
+          onRemove={removeCard}
           onToggle={togglePlayer}
           onConfirm={() => void confirmPurchase()}
         />
@@ -237,16 +255,51 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   )
 }
 
+function PlayerChoices({ players, onToggle }: { players: PlayerId[]; onToggle: (id: PlayerId) => void }) {
+  return (
+    <>
+      <p className="text-sm text-white">Sélectionner un ou deux joueurs :</p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {PLAYERS.map((player) => {
+          const selected = players.includes(player.id)
+          return (
+            <button
+              key={player.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onToggle(player.id)}
+              className={`player-pick flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
+            >
+              <img src={player.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+              <span className="min-w-0 flex-1 text-base text-white">{player.name}</span>
+              <span
+                className={`player-check grid h-6 w-6 shrink-0 place-items-center rounded-md border ${selected ? "border-[#c4b5fd] bg-[#8b5cf6] text-white" : "border-white/40 text-transparent"}`}
+                aria-hidden="true"
+              >
+                <Check className="h-4 w-4" strokeWidth={3} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-3 text-sm text-white/60">
+        Sélectionner les deux ajoute <JetonAmount count={100} /> sur cette carte.
+      </p>
+    </>
+  )
+}
+
 function PurchaseDialog({
   account,
   purchase,
   picks,
+  drafts,
   focus,
   error,
   buying,
   onClose,
   onFocus,
-  onAdd,
+  onCommit,
   onRemove,
   onToggle,
   onConfirm,
@@ -254,59 +307,96 @@ function PurchaseDialog({
   account: PublicAccount
   purchase: ChallengeChoice
   picks: CardPick[]
+  drafts: Record<string, PlayerId[]>
   focus: string
   error: string
   buying: boolean
   onClose: () => void
   onFocus: (title: string) => void
-  onAdd: () => void
-  onRemove: () => void
+  onCommit: (title: string, players: PlayerId[]) => void
+  onRemove: (title: string) => void
   onToggle: (id: PlayerId) => void
   onConfirm: () => void
 }) {
-  const added = picks.some((card) => card.title === focus)
   const focused = picks.find((card) => card.title === focus)
-  const asksPlayer = added && challengeChoosesPlayer(focus)
-  const players = focused?.players ?? []
+  const asksPlayer = challengeChoosesPlayer(focus)
+  const players = focused?.players ?? drafts[focus] ?? []
   const missingPlayer = picks.some((card) => challengeChoosesPlayer(card.title) && card.players.length === 0)
-  const both = picks.some((card) => card.players.length === 2)
-  const total = purchaseJetons(
-    picks.map((card) => card.title),
-    both ? 2 : picks.some((card) => challengeChoosesPlayer(card.title)) ? 1 : 0,
-  )
+  const total = purchaseJetons(picks)
   const enough = account.balanceCents >= total
   const blocked = picks.length === 0 || missingPlayer || !enough || buying
   const row = useRef<HTMLDivElement>(null)
+  const playersRef = useRef<HTMLElement>(null)
+  const [pulse, setPulse] = useState(0)
   const pool = challenges.filter((challenge) => (challengeStandsAlone(purchase.title) ? challenge.title === purchase.title : !challengeStandsAlone(challenge.title)))
   const byPrice = (left: (typeof challenges)[number], right: (typeof challenges)[number]) => left.cents - right.cents
   const addedTitles = picks.map((card) => card.title)
+  const rest = pool.filter((challenge) => challenge.title !== purchase.title)
   const strip = [
-    ...pool.filter((challenge) => addedTitles.includes(challenge.title)).sort(byPrice),
-    ...pool.filter((challenge) => !addedTitles.includes(challenge.title)).sort(byPrice),
-  ].map((challenge) => challenge.title)
+    purchase.title,
+    ...rest.filter((challenge) => addedTitles.includes(challenge.title)).sort(byPrice).map((challenge) => challenge.title),
+    ...rest.filter((challenge) => !addedTitles.includes(challenge.title)).sort(byPrice).map((challenge) => challenge.title),
+  ]
   useEffect(() => {
     row.current?.scrollTo({ left: 0 })
   }, [addedTitles.join("|")])
+  useEffect(() => {
+    if (pulse === 0) return
+    playersRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+  }, [pulse])
+  function tryAdd(title: string) {
+    const chosen = picks.find((card) => card.title === title)?.players ?? drafts[title] ?? []
+    if (challengeChoosesPlayer(title) && chosen.length === 0) {
+      onFocus(title)
+      setPulse((current) => current + 1)
+      return
+    }
+    onCommit(title, chosen)
+  }
   return (
     <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby="achat-title" className="glass-line relative w-full max-w-xl rounded-[1.5rem] p-6">
         <style>{`
-          .fusion-row { display: flex !important; flex-wrap: nowrap !important; gap: 0.7rem; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.35rem 0.15rem 0.75rem; }
-          .fusion-card { flex: none !important; width: 6.5rem !important; border: 2px solid transparent; border-radius: 0.95rem; background: transparent; padding: 0; }
-          .fusion-card.is-selected { border-color: #f5f3ff !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9) !important; }
-          .fusion-card.is-focused:not(.is-selected) { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.95) !important; }
-          .fusion-card.is-selected.is-focused { box-shadow: 0 0 0 3px #f5f3ff, 0 0 0 6px rgba(168, 85, 247, 0.9) !important; }
-          .fusion-add, .fusion-remove { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; border: 0; border-radius: 999px; padding: 0.45rem 0.85rem; color: #ffffff; font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
-          .fusion-add { background: #8b5cf6; }
-          .fusion-remove { background: #e11d48; }
+          .fusion-row { display: flex !important; flex-wrap: nowrap !important; gap: 0.85rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 0.45rem 0.35rem 0.9rem; }
+          .fusion-card { position: relative; flex: none !important; width: 16.7rem; scroll-snap-align: start; border: 2px solid transparent !important; border-radius: 1.35rem !important; box-shadow: none !important; background: transparent !important; }
+          .fusion-card.is-selected { border-color: transparent !important; box-shadow: none !important; }
+          .fusion-card.is-focused { border-color: #f5f3ff !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9) !important; }
+          .fusion-face { position: relative; display: block; width: 100%; border: 0; border-radius: calc(1.35rem - 2px); background: transparent; padding: 0; color: inherit; text-align: left; cursor: pointer; outline: none; overflow: hidden; }
+          .fusion-check { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 3; display: grid; width: 1.9rem; height: 1.9rem; place-items: center; border-radius: 999px; background: #22c55e; color: #ffffff; pointer-events: none; }
+          .fusion-check svg { width: 1.15rem; height: 1.15rem; }
+          .fusion-action { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: inline-flex; align-items: center; gap: 0.35rem; border: 0; border-radius: 999px; padding: 0.42rem 0.75rem; color: #ffffff; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+          .fusion-card.is-selected .fusion-action { left: 3.05rem; }
+          .fusion-action svg { width: 0.95rem; height: 0.95rem; }
+          .fusion-action.is-add { background: #8b5cf6; }
+          .fusion-action.is-remove { background: #e11d48; }
+          .fusion-stage { display: block; width: 100%; }
+          .fusion-stage .challenge-body, .fusion-stage:hover .challenge-body { transform: none !important; box-shadow: none !important; }
+          .fusion-stage .challenge-plate { min-height: 13.5rem !important; padding: 1.2rem 1.2rem 1.25rem !important; border-radius: calc(1.35rem - 2px) !important; clip-path: none !important; box-shadow: none !important; border: 0 !important; }
+          .fusion-stage .challenge-title { max-width: 22ch !important; font-size: 1.02rem !important; line-height: 1.35 !important; }
+          .fusion-stage .challenge-motif { top: 0.9rem !important; right: 0.95rem !important; width: 2.7rem !important; height: 2.7rem !important; }
+          @media (max-width: 767px) {
+            .fusion-card { width: 10.625rem; }
+            .fusion-check { top: 0.4rem; left: 0.4rem; width: 1.35rem; height: 1.35rem; }
+            .fusion-check svg { width: 0.85rem; height: 0.85rem; }
+            .fusion-action { top: 0.35rem; left: 0.35rem; gap: 0.2rem; padding: 0.22rem 0.42rem; font-size: 0.58rem; }
+            .fusion-action svg { width: 0.72rem; height: 0.72rem; }
+            .fusion-card.is-selected .fusion-action { left: 1.95rem; }
+            .fusion-stage .challenge-plate { min-height: 8.5rem !important; padding: 0.85rem 0.4rem 0.9rem !important; }
+            .fusion-stage .challenge-title { font-size: 0.78rem !important; }
+            .fusion-stage .challenge-motif { top: 0.55rem !important; right: 0.55rem !important; width: 1.7rem !important; height: 1.7rem !important; }
+          }
           @media (max-width: 767px) {
             .player-pick { position: relative; padding-right: 1.7rem !important; }
             .player-check { position: absolute !important; top: 0.5rem; right: 0.5rem; width: 1.05rem !important; height: 1.05rem !important; }
             .player-check svg { width: 0.7rem !important; height: 0.7rem !important; }
           }
-          .challenge-picker .challenge-plate { min-height: 5.4rem !important; padding: 0.5rem 0.45rem 0.55rem !important; }
-          .challenge-picker .challenge-title { font-size: 0.58rem !important; }
+          .player-section { margin-top: 1.25rem; border: 2px solid transparent; border-radius: 1.35rem; padding: 0.9rem 0.85rem 0.85rem; }
+          .player-section.is-needed { animation: player-needed 0.7s ease-in-out 3; }
+          @keyframes player-needed {
+            0%, 100% { border-color: transparent; box-shadow: none; }
+            35%, 65% { border-color: #f5f3ff; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9); }
+          }
           .purchase-confirm { justify-content: space-between !important; width: 100% !important; }
         `}</style>
         <div className="flex items-start justify-between gap-4">
@@ -323,62 +413,38 @@ function PurchaseDialog({
             <span className="sr-only">Fermer</span>
           </button>
         </div>
-        <p className="mt-4 text-lg leading-7 text-white">
-          {picks.length > 1
-            ? "Ces cartes seront jouées dans la même partie."
-            : picks.length === 1
-              ? <>Vous êtes sur le point d’acheter « {picks[0].title} ».</>
-              : "Ajoutez une carte pour continuer."}
-        </p>
+        {picks.length > 1 ? <p className="mt-4 text-lg leading-7 text-white">Ces cartes seront jouées dans la même partie.</p> : null}
         {asksPlayer ? (
-          <>
-            <p className="mt-5 text-sm text-white">Sélectionner un ou deux joueurs :</p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {PLAYERS.map((player) => {
-                const selected = players.includes(player.id)
-                return (
-                  <button
-                    key={player.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => onToggle(player.id)}
-                    className={`player-pick flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
-                  >
-                    <img src={player.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                    <span className="min-w-0 flex-1 text-base text-white">{player.name}</span>
-                    <span
-                      className={`player-check grid h-6 w-6 shrink-0 place-items-center rounded-md border ${selected ? "border-[#c4b5fd] bg-[#8b5cf6] text-white" : "border-white/40 text-transparent"}`}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-4 w-4" strokeWidth={3} />
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-3 text-sm text-white/60">
-              Sélectionner les deux ajoute <JetonAmount count={100} />, une seule fois.
-            </p>
-          </>
+          <section key={pulse} ref={playersRef} className={`player-section${pulse > 0 ? " is-needed" : ""}`}>
+            <PlayerChoices
+              players={players}
+              onToggle={(id) => {
+                setPulse(0)
+                onToggle(id)
+              }}
+            />
+          </section>
         ) : null}
         <p className="mt-5 text-xs tracking-[0.18em] text-white/55 uppercase">Fusionner des cartes</p>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-white/60">Faites défiler et choisissez les défis de la même partie.</p>
-          <button type="button" className={added ? "fusion-remove" : "fusion-add"} onClick={added ? onRemove : onAdd}>
-            {added ? <Trash2 className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-            {added ? "Supprimer" : "Ajouter"}
-          </button>
-        </div>
+        <p className="mt-2 text-sm text-white/60">Faites défiler, puis ajoutez une carte. La coche verte veut dire qu’elle est ajoutée. Le contour montre la carte sur laquelle vous avez cliqué.</p>
         <div className="fusion-row mt-3" ref={row}>
           {strip.map((title) => (
-            <ChallengeSelect key={title} title={title} added={addedTitles.includes(title)} focused={title === focus} onChoose={() => onFocus(title)} />
+            <ChallengeSelect
+              key={title}
+              title={title}
+              added={addedTitles.includes(title)}
+              focused={title === focus}
+              onChoose={() => onFocus(title)}
+              onAdd={() => tryAdd(title)}
+              onRemove={() => onRemove(title)}
+            />
           ))}
         </div>
         {!enough && picks.length > 0 && !missingPlayer ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour acheter cette carte.</p> : null}
         {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
         <button type="button" className="btn btn-primary purchase-confirm mt-6 w-full" style={{ justifyContent: "space-between" }} disabled={blocked} onClick={onConfirm}>
           <span>{buying ? "Achat…" : picks.length > 1 ? "Acheter ces cartes" : "Acheter cette carte"}</span>
-          <JetonAmount count={total} />
+          {picks.length > 0 ? <JetonAmount count={total} /> : null}
         </button>
       </div>
     </div>
