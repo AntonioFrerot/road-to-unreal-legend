@@ -17,7 +17,11 @@ export async function POST(request: Request) {
   const file = form.get("photo")
   if (!(file instanceof File)) return NextResponse.json({ error: "Choisissez une image." }, { status: 400 })
   const bytes = Buffer.from(await file.arrayBuffer())
-  const result = await saveAvatar(readSession(request), bytes)
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
-  return NextResponse.json({ account: result.account })
+  try {
+    const result = await saveAvatar(readSession(request), bytes)
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+    return NextResponse.json({ account: result.account })
+  } catch {
+    return NextResponse.json({ error: "La photo n’a pas pu être enregistrée. Réessayez." }, { status: 500 })
+  }
 }

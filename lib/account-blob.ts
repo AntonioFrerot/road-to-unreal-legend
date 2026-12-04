@@ -23,6 +23,17 @@ function isMissingBlob(error: unknown) {
   return message.includes("does not exist")
 }
 
+async function readStream(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader()
+  const chunks: Buffer[] = []
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (value) chunks.push(Buffer.from(value))
+  }
+  return Buffer.concat(chunks)
+}
+
 export async function readStateBlob() {
   let etag: string | null = null
   try {
@@ -35,6 +46,7 @@ export async function readStateBlob() {
     if (etag) throw new BlobPreconditionFailedError()
     return { raw: null, etag: null }
   }
+  const raw = (await readStream(result.stream)).toString("utf8")
   try {
     const current = (await head(statePath)).etag || null
     if (current !== etag) throw new BlobPreconditionFailedError()
@@ -42,7 +54,7 @@ export async function readStateBlob() {
     if (error instanceof BlobPreconditionFailedError || isStateConflict(error)) throw error
     if (!isMissingBlob(error)) throw error
   }
-  return { raw: await new Response(result.stream).text(), etag }
+  return { raw, etag }
 }
 
 export async function writeStateBlob(raw: string, etag: string | null) {
@@ -69,7 +81,7 @@ export async function writeAvatarBlob(id: string, ext: string, bytes: Buffer, ty
 export async function readAvatarBlob(id: string, ext: string) {
   const result = await get(`accounts/avatars/${id}.${ext}`, { access: "private", useCache: false })
   if (!result || result.statusCode !== 200 || !result.stream) return null
-  return Buffer.from(await new Response(result.stream).arrayBuffer())
+  return readStream(result.stream)
 }
 
 export async function deleteAvatarBlob(id: string, ext: string) {
