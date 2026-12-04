@@ -2,7 +2,8 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
-import { challenges } from "@/config/challenges"
+import { challengeChoosesPlayer, challenges } from "@/config/challenges"
+import { wheelPrizes } from "@/config/wheel"
 import {
   deleteAvatarBlob,
   isStateConflict,
@@ -13,7 +14,10 @@ import {
   writeStateBlob,
 } from "@/lib/account-blob"
 import type { PublicAccount } from "@/lib/public-account"
-import { sanitizeDisplayName } from "@/lib/text"
+import { cardJetons, sanitizeDisplayName } from "@/lib/text"
+
+const playerIds = ["antonio", "andrew"] as const
+type PlayerId = (typeof playerIds)[number]
 
 type Purchase = {
   id: string
@@ -22,6 +26,22 @@ type Purchase = {
   title: string
   cents: number
   createdAt: string
+  players?: PlayerId[]
+  defendedAt?: string
+  defenderId?: string
+}
+
+function selectedPlayers(value: unknown): PlayerId[] | null {
+  if (!Array.isArray(value)) return null
+  const unique = [...new Set(value)]
+  if (unique.length === 0 || unique.length > playerIds.length) return null
+  if (!unique.every((item) => item === "antonio" || item === "andrew")) return null
+  return unique as PlayerId[]
+}
+
+function storedPlayers(value: unknown): PlayerId[] | undefined {
+  const players = selectedPlayers(value)
+  return players ?? undefined
 }
 
 const purchasePath = path.join(process.cwd(), "data", "purchases.json")
@@ -59,6 +79,8 @@ const creditPath = path.join(process.cwd(), "data", "credited-donations.json")
 const creditTempPath = path.join(process.cwd(), "data", "credited-donations.json.tmp")
 const avatarDir = path.join(process.cwd(), "data", "avatars")
 
+const WHEEL_WAIT_MS = 24 * 60 * 60 * 1000
+
 type StoredAccount = {
   id: string
   pseudo: string
@@ -68,6 +90,31 @@ type StoredAccount = {
   balanceCents: number
   email?: string
   avatarExt?: string
+  hasDonated?: boolean
+  wheelSpunAt?: string
+}
+
+function spunAt(value: unknown) {
+  if (typeof value !== "string") return undefined
+  const time = Date.parse(value)
+  if (Number.isNaN(time)) return undefined
+  return new Date(time).toISOString()
+}
+
+function nextSpinAt(value: string | undefined, now = Date.now()) {
+  const spun = spunAt(value)
+  if (!spun) return null
+  const next = Date.parse(spun) + WHEEL_WAIT_MS
+  return next > now ? new Date(next).toISOString() : null
+}
+
+function frenchDelay(ms: number) {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours <= 0) return `${rest} min`
+  if (rest === 0) return `${hours} h`
+  return `${hours} h ${String(rest).padStart(2, "0")} min`
 }
 
 export type PublicPurchase = Purchase & { hasAvatar: boolean }
@@ -158,12 +205,27 @@ function normalizeState(value: Partial<State> | null): State {
     ? value.purchases.filter((item): item is Purchase => {
         if (!item || typeof item !== "object") return false
         const purchase = item as Purchase
-        return typeof purchase.id === "string" && typeof purchase.title === "string" && typeof purchase.cents === "number"
+        if (typeof purchase.id !== "string" || typeof purchase.title !== "string" || typeof purchase.cents !== "number") return false
+        purchase.players = storedPlayers(purchase.players)
+        if (typeof purchase.defendedAt !== "string") delete purchase.defendedAt
+        if (typeof purchase.defenderId !== "string") delete purchase.defenderId
+        return true
       })
     : []
   const credited = Array.isArray(value?.credited) ? value.credited.filter((item) => typeof item === "string") : []
   return {
-    accounts: accounts.map((account) => ({ ...account, balanceCents: account.balanceCents || 0 })),
+    accounts: accounts.map((account) => {
+      const next: StoredAccount = {
+        ...account,
+        balanceCents: account.balanceCents || 0,
+        hasDonated: account.hasDonated === true,
+      }
+      const spun = spunAt(account.wheelSpunAt)
+      if (spun) next.wheelSpunAt = spun
+      else delete next.wheelSpunAt
+      if (!next.hasDonated) delete next.hasDonated
+      return next
+    }),
     purchases,
     credited,
   }
@@ -224,6 +286,8 @@ function present(account: StoredAccount): PublicAccount {
     email: account.email ?? null,
     balanceCents: account.balanceCents || 0,
     hasAvatar: Boolean(account.avatarExt),
+    hasDonated: account.hasDonated === true,
+    nextSpinAt: nextSpinAt(account.wheelSpunAt),
   }
 }
 
@@ -366,8 +430,8 @@ export function avatarExtension(bytes: Buffer) {
 }
 
 export async function saveAvatar(token: string | undefined, bytes: Buffer) {
-  if (bytes.length < 16 || bytes.length > 1_500_000) {
-    return { ok: false as const, error: "Choisissez une image de moins de 1,5 Mo." }
+  if (bytes.length < 16 || bytes.length > 4_000_000) {
+    return { ok: false as const, error: "Choisissez une image de moins de 4 Mo." }
   }
   const ext = avatarExtension(bytes)
   if (!ext) return { ok: false as const, error: "Utilisez une image JPG, PNG, WEBP ou GIF." }
@@ -417,14 +481,19 @@ export async function creditDonations(donations: { id: string; name: string; amo
     update((state) => {
       const credited = new Set(state.credited)
       for (const donation of donations) {
-        if (credited.has(donation.id) || donation.amountCents <= 0) continue
+        if (donation.amountCents <= 0) continue
         if (samePseudo(donation.name, "Anonyme")) {
           credited.add(donation.id)
           continue
         }
         const account = state.accounts.find((item) => samePseudo(item.pseudo, donation.name))
+        if (credited.has(donation.id)) {
+          if (account) account.hasDonated = true
+          continue
+        }
         if (!account) continue
         account.balanceCents += donation.amountCents
+        account.hasDonated = true
         credited.add(donation.id)
       }
       state.credited = [...credited]
@@ -432,23 +501,29 @@ export async function creditDonations(donations: { id: string; name: string; amo
   )
 }
 
-export async function buyCard(token: string | undefined, title: string) {
+export async function buyCard(token: string | undefined, title: string, playersInput: unknown) {
   const challenge = challenges.find((item) => item.title === title)
   if (!challenge) return { ok: false as const, error: "Cette carte n’existe pas." }
+  const choosesPlayer = challengeChoosesPlayer(challenge.title)
+  const players = choosesPlayer ? selectedPlayers(playersInput) : []
+  if (choosesPlayer && !players) return { ok: false as const, error: "Choisissez Antonio, Andrew, ou les deux." }
+  const cents = cardJetons(challenge.cents) + (players.length === 2 ? 100 : 0)
+  const ordered = playerIds.filter((id) => players.includes(id))
   return exclusive(() =>
     update((state) => {
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous pour acheter une carte." }
-      if (account.balanceCents < challenge.cents) {
+      if (account.balanceCents < cents) {
         return { ok: false as const, error: "Solde insuffisant. Rechargez votre compte pour acheter cette carte." }
       }
-      account.balanceCents -= challenge.cents
+      account.balanceCents -= cents
       state.purchases.unshift({
         id: randomBytes(16).toString("hex"),
         accountId: account.id,
         pseudo: account.pseudo,
         title: challenge.title,
-        cents: challenge.cents,
+        cents,
+        ...(ordered.length > 0 ? { players: ordered } : {}),
         createdAt: new Date().toISOString(),
       })
       state.purchases = state.purchases.slice(0, 200)
@@ -457,9 +532,50 @@ export async function buyCard(token: string | undefined, title: string) {
   )
 }
 
+export async function spinWheel(token: string | undefined) {
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous ou créez un compte pour tourner la roue." }
+      if (!account.hasDonated) {
+        return { ok: false as const, error: "Faites un don avec votre pseudo pour tourner la roue." }
+      }
+      const now = Date.now()
+      const readyAt = nextSpinAt(account.wheelSpunAt, now)
+      if (readyAt) {
+        return { ok: false as const, error: `Prochain tour dans ${frenchDelay(Date.parse(readyAt) - now)}.` }
+      }
+      const index = Math.floor(Math.random() * wheelPrizes.length)
+      const jetons = wheelPrizes[index]
+      account.balanceCents += jetons
+      account.wheelSpunAt = new Date(now).toISOString()
+      return { ok: true as const, index, jetons, account: present(account) }
+    }),
+  )
+}
+
+export async function defendPurchase(token: string | undefined, id: string) {
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous pour défendre un événement." }
+      const purchase = state.purchases.find((item) => item.id === id)
+      if (!purchase || purchase.defendedAt) return { ok: false as const, error: "Cet événement n’est plus à venir." }
+      if (purchase.accountId === account.id) return { ok: false as const, error: "Vous ne pouvez pas défendre votre propre événement." }
+      if (account.balanceCents < purchase.cents) {
+        return { ok: false as const, error: "Solde insuffisant. Rechargez votre compte pour défendre cet événement." }
+      }
+      account.balanceCents -= purchase.cents
+      purchase.defendedAt = new Date().toISOString()
+      purchase.defenderId = account.id
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
 export async function listPurchases(): Promise<PublicPurchase[]> {
   const { state } = await load()
-  return state.purchases
+  return state.purchases.filter((purchase) => !purchase.defendedAt)
     .map((purchase) => {
       const account = state.accounts.find((item) => item.id === purchase.accountId)
       return {

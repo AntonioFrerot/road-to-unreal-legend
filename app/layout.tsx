@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Big_Shoulders, Outfit } from "next/font/google"
 import { AccountProvider } from "@/components/account-provider"
+import { PrizeWheel } from "@/components/prize-wheel"
 import { CosmicBackground } from "@/components/background"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <PrizeWheel />
         </AccountProvider>
       </body>
     </html>

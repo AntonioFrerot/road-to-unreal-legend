@@ -4,4 +4,6 @@ export type PublicAccount = {
   email: string | null
   balanceCents: number
   hasAvatar: boolean
+  hasDonated: boolean
+  nextSpinAt: string | null
 }

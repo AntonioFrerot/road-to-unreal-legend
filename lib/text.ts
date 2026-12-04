@@ -11,6 +11,16 @@ export function sanitizeDisplayName(input: unknown): string | null {
   return cleaned
 }
 
+export function cardJetons(cents: number): number {
+  return Math.ceil(cents / 100) * 100
+}
+
+export function formatJetons(count: number): string {
+  const value = Math.max(0, Math.round(count))
+  const label = value === 1 ? "jeton" : "jetons"
+  return `${new Intl.NumberFormat("fr-FR").format(value)} ${label}`
+}
+
 export function formatEuro(cents: number): string {
   const hasCents = cents % 100 !== 0
   return new Intl.NumberFormat("fr-FR", {

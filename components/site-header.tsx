@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Menu, Plus, UserRound, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
-import { formatEuro } from "@/lib/text"
+import { JetonAmount } from "@/components/jeton-amount"
 
 const NAV = [
   { href: "/", label: "Accueil" },
@@ -83,7 +83,9 @@ export function SiteHeader() {
         <div className="header-session flex items-center gap-2">
           <p className="header-balance">
             Solde :
-            <strong>{formatEuro(account?.balanceCents ?? 0)}</strong>
+            <strong>
+              <JetonAmount count={account?.balanceCents ?? 0} />
+            </strong>
           </p>
           <button type="button" className="header-recharge" onClick={openRecharge}>
             <Plus />
@@ -91,7 +93,7 @@ export function SiteHeader() {
           </button>
           {account ? (
             <Link href="/profil" className="header-profile header-profile-bar">
-              <UserRound />
+              {account.hasAvatar ? <img src={`/api/avatars/${account.id}`} alt="" /> : <UserRound />}
               Profil
             </Link>
           ) : (
@@ -117,8 +119,21 @@ export function SiteHeader() {
 
     </header>
       {open ? (
-        <div id="menu-mobile" className="fixed inset-0 z-30 bg-[#08080f] px-5 pt-24 lg:hidden">
-          <nav className="flex h-full flex-col" aria-label="Navigation mobile">
+        <div id="menu-mobile" className="fixed inset-0 z-30 bg-[#08080f] lg:hidden">
+          <div className="menu-mobile-profile">
+            {account ? (
+              <Link href="/profil" className="header-profile" onClick={() => setOpenPath(null)}>
+                {account.hasAvatar ? <img src={`/api/avatars/${account.id}`} alt="" /> : <UserRound />}
+                Profil
+              </Link>
+            ) : (
+              <button type="button" className="header-profile" onClick={() => { setOpenPath(null); openAuth() }}>
+                <UserRound />
+                Profil
+              </button>
+            )}
+          </div>
+          <nav className="flex h-full flex-col px-5 pt-36" aria-label="Navigation mobile">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -129,19 +144,6 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            <div className="mt-8">
-              {account ? (
-                <Link href="/profil" className="header-profile" onClick={() => setOpenPath(null)}>
-                  <UserRound />
-                  Profil
-                </Link>
-              ) : (
-                <button type="button" className="header-profile" onClick={() => { setOpenPath(null); openAuth() }}>
-                  <UserRound />
-                  Profil
-                </button>
-              )}
-            </div>
           </nav>
         </div>
       ) : null}

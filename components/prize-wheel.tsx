@@ -1,0 +1,266 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { X } from "lucide-react"
+import { useAccount } from "@/components/account-provider"
+import { wheelColors, wheelPrizes } from "@/config/wheel"
+import { JetonAmount } from "@/components/jeton-amount"
+
+const SLICE = 360 / wheelPrizes.length
+const CX = 120
+const CY = 120
+const RADIUS = 104
+
+function WheelLabel({ prize, mid }: { prize: number; mid: number }) {
+  const rad = ((mid - 90) * Math.PI) / 180
+  const x = CX + Math.cos(rad) * 98
+  const y = CY + Math.sin(rad) * 98
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${mid - 90})`}>
+      <text className="wheel-slice-value" x="-17" y="0" textAnchor="end" dominantBaseline="central">
+        {prize}
+      </text>
+      <image href="/jeton.png" x="-14" y="-7" width="14" height="14" />
+    </g>
+  )
+}
+
+function WheelButtonIcon() {
+  const cx = 40
+  const cy = 48
+  const radius = 26
+  const slice = 360 / wheelPrizes.length
+  return (
+    <svg className="wheel-fab-svg" viewBox="0 0 80 92" aria-hidden="true">
+      <defs>
+        <linearGradient id="wheel-fab-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f5f3ff" />
+          <stop offset="38%" stopColor="#c4b5fd" />
+          <stop offset="70%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#a855f7" />
+        </linearGradient>
+        <radialGradient id="wheel-fab-hub" cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor="#2a2144" />
+          <stop offset="100%" stopColor="#08080f" />
+        </radialGradient>
+      </defs>
+      <g className="wheel-fab-rotor">
+        {wheelPrizes.map((prize, index) => {
+          const start = ((index * slice - 90) * Math.PI) / 180
+          const end = (((index + 1) * slice - 90) * Math.PI) / 180
+          const x1 = cx + radius * Math.cos(start)
+          const y1 = cy + radius * Math.sin(start)
+          const x2 = cx + radius * Math.cos(end)
+          const y2 = cy + radius * Math.sin(end)
+          return (
+            <path
+              key={`${prize}-${index}`}
+              d={`M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`}
+              fill={wheelColors[index]}
+              stroke="#08080f"
+              strokeWidth="0.8"
+            />
+          )
+        })}
+      </g>
+      <circle cx={cx} cy={cy} r="31.5" fill="none" stroke="url(#wheel-fab-rim)" strokeWidth="5" />
+      <circle cx={cx} cy={cy} r="28.6" fill="none" stroke="rgba(8,8,15,0.9)" strokeWidth="1.4" />
+      {Array.from({ length: 12 }, (_, index) => {
+        const angle = ((index * 30 - 90) * Math.PI) / 180
+        return <circle key={index} cx={cx + Math.cos(angle) * 31.5} cy={cy + Math.sin(angle) * 31.5} r="1.35" fill="#f8fafc" />
+      })}
+      <circle cx={cx} cy={cy} r="9.2" fill="url(#wheel-fab-hub)" stroke="#c4b5fd" strokeWidth="1.2" />
+      <image href="/jeton.png" x={cx - 5.5} y={cy - 5.5} width="11" height="11" />
+      <polygon points="33,1.5 47,1.5 40,15" fill="#ffffff" stroke="#7c3aed" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function wedge(index: number) {
+  const start = ((index * SLICE - 90) * Math.PI) / 180
+  const end = (((index + 1) * SLICE - 90) * Math.PI) / 180
+  const x1 = CX + RADIUS * Math.cos(start)
+  const y1 = CY + RADIUS * Math.sin(start)
+  const x2 = CX + RADIUS * Math.cos(end)
+  const y2 = CY + RADIUS * Math.sin(end)
+  return `M ${CX} ${CY} L ${x1} ${y1} A ${RADIUS} ${RADIUS} 0 0 1 ${x2} ${y2} Z`
+}
+
+function delayLabel(iso: string, now: number) {
+  const ms = Date.parse(iso) - now
+  if (ms <= 0) return null
+  const minutes = Math.max(1, Math.ceil(ms / 60_000))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours <= 0) return `${rest} min`
+  if (rest === 0) return `${hours} h`
+  return `${hours} h ${String(rest).padStart(2, "0")} min`
+}
+
+export function PrizeWheel() {
+  const { account, openAuth, openRecharge, refresh } = useAccount()
+  const [open, setOpen] = useState(false)
+  const [rotation, setRotation] = useState(0)
+  const rotationRef = useRef(0)
+  const [spinning, setSpinning] = useState(false)
+  const [won, setWon] = useState<number | null>(null)
+  const [error, setError] = useState("")
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!open) return
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [open])
+
+  const wait = account?.nextSpinAt ? delayLabel(account.nextSpinAt, now) : null
+  const locked = Boolean(account && (!account.hasDonated || wait))
+
+  function openWheel() {
+    setOpen(true)
+    setWon(null)
+    setError("")
+    void refresh()
+  }
+
+  async function spin() {
+    if (spinning) return
+    if (!account) {
+      openAuth()
+      return
+    }
+    setSpinning(true)
+    setWon(null)
+    setError("")
+    try {
+      const response = await fetch("/api/wheel", { method: "POST" })
+      const payload = (await response.json()) as { index?: number; jetons?: number; error?: string }
+      if (!response.ok || typeof payload.index !== "number" || typeof payload.jetons !== "number") {
+        setError(payload.error || "La roue n’a pas tourné. Réessayez.")
+        setSpinning(false)
+        void refresh()
+        return
+      }
+      const landing = 360 - (payload.index * SLICE + SLICE / 2)
+      const from = rotationRef.current
+      const target = Math.floor(from / 360) * 360 + 360 * 6 + landing
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      void refresh()
+      if (reduce) {
+        rotationRef.current = target
+        setRotation(target)
+        setWon(payload.jetons)
+        setSpinning(false)
+        return
+      }
+      const started = performance.now()
+      const frame = (time: number) => {
+        const progress = Math.min(1, (time - started) / 4600)
+        const eased = 1 - (1 - progress) ** 3
+        const angle = from + (target - from) * eased
+        rotationRef.current = angle
+        setRotation(angle)
+        if (progress < 1) {
+          requestAnimationFrame(frame)
+          return
+        }
+        setWon(payload.jetons)
+        setSpinning(false)
+      }
+      requestAnimationFrame(frame)
+    } catch {
+      setError("La roue n’a pas tourné. Réessayez.")
+      setSpinning(false)
+    }
+  }
+
+  let buttonLabel = "Tourner"
+  if (!account) buttonLabel = "Se connecter"
+  else if (spinning) buttonLabel = "La roue tourne"
+  else if (!account.hasDonated) buttonLabel = "Un don requis"
+  else if (wait) buttonLabel = `Dans ${wait}`
+
+  return (
+    <>
+      <button type="button" className="wheel-fab" aria-label="Ouvrir la roue" onClick={openWheel}>
+        <WheelButtonIcon />
+      </button>
+      {open ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => !spinning && setOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="roue-title" className="wheel-panel glass-line relative w-full max-w-md rounded-[1.5rem] p-6 text-center">
+            <div className="flex items-start justify-between gap-4 text-left">
+              <div>
+                <p className="text-xs tracking-[0.22em] text-electric uppercase">Un tour toutes les 24 heures</p>
+                <h2 id="roue-title" className="font-display mt-1 text-4xl tracking-wide">
+                  LA ROUE
+                </h2>
+              </div>
+              <button type="button" className="btn btn-quiet min-h-10 px-3" disabled={spinning} onClick={() => setOpen(false)}>
+                <X className="h-4 w-4" />
+                <span className="sr-only">Fermer</span>
+              </button>
+            </div>
+            <div className="wheel-stage">
+              <div className="wheel-glow" aria-hidden="true" />
+              <svg className="wheel-svg" viewBox="0 0 240 240" role="img" aria-label="Roue des récompenses">
+                <defs>
+                  <radialGradient id="wheel-sheen" cx="34%" cy="28%" r="70%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.34" />
+                    <stop offset="42%" stopColor="#ffffff" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="wheel-rim" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#f5f3ff" />
+                    <stop offset="35%" stopColor="#c4b5fd" />
+                    <stop offset="68%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#a855f7" />
+                  </linearGradient>
+                  <radialGradient id="wheel-hub" cx="40%" cy="35%" r="70%">
+                    <stop offset="0%" stopColor="#2a2144" />
+                    <stop offset="100%" stopColor="#08080f" />
+                  </radialGradient>
+                </defs>
+                <circle cx={CX} cy={CY} r="116" fill="none" stroke="url(#wheel-rim)" strokeWidth="7" />
+                <circle cx={CX} cy={CY} r="110.5" fill="none" stroke="rgba(8,8,15,0.85)" strokeWidth="3" />
+                <g className="wheel-rotor" style={{ transform: `rotate(${rotation}deg)` }}>
+                  {wheelPrizes.map((prize, index) => {
+                    const mid = index * SLICE + SLICE / 2
+                    return (
+                      <g key={`${prize}-${index}`}>
+                        <path d={wedge(index)} fill={wheelColors[index]} stroke="#08080f" strokeWidth="1.6" />
+                        <WheelLabel prize={prize} mid={mid} />
+                      </g>
+                    )
+                  })}
+                </g>
+                <circle cx={CX} cy={CY} r={RADIUS} fill="url(#wheel-sheen)" />
+                <polygon points="111,2 129,2 120,26" fill="#ffffff" />
+                <circle cx={CX} cy={CY} r="28" fill="url(#wheel-hub)" stroke="url(#wheel-rim)" strokeWidth="3" />
+                <image href="/jeton.png" x="104" y="104" width="32" height="32" />
+              </svg>
+            </div>
+            <button type="button" className="btn btn-primary mt-5 w-full" disabled={spinning || locked} onClick={() => void spin()}>
+              {buttonLabel}
+            </button>
+            {account && !account.hasDonated ? (
+              <p className="mt-3 text-sm leading-6 text-white/75">
+                Faites un don avec votre pseudo pour débloquer un tour toutes les 24 heures.{" "}
+                <button type="button" className="text-electric underline" onClick={openRecharge}>
+                  Recharger
+                </button>
+              </p>
+            ) : null}
+            {account && account.hasDonated && wait ? <p className="mt-3 text-sm text-white/75">Prochain tour dans {wait}.</p> : null}
+            {!account ? <p className="mt-3 text-sm text-white/75">Connectez-vous ou créez un compte pour tourner la roue.</p> : null}
+            {won !== null ? (
+              <p className="mt-3 text-lg text-white">
+                Vous gagnez <JetonAmount count={won} />.
+              </p>
+            ) : null}
+            {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

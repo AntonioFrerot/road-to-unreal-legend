@@ -2,32 +2,10 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { eventConfig } from "@/config/event"
 import { DonateButton, TwitchChannels } from "@/components/actions"
-import { ControlMark, CrystalMark, InfinityMark } from "@/components/icons"
 import { Container, CountUp, Reveal } from "@/components/ui"
 import type { RankedDonor } from "@/lib/ranking"
 import type { PublicStats } from "@/lib/stats"
 import { Podium } from "@/components/podium"
-
-const FEATURES = [
-  {
-    index: "01",
-    title: "Live infini",
-    text: "Le live continue jusqu’à ce que l’objectif soit atteint.",
-    icon: InfinityMark,
-  },
-  {
-    index: "02",
-    title: "Objectif Unreal Legend",
-    text: "Les deux joueurs doivent atteindre le rang.",
-    icon: CrystalMark,
-  },
-  {
-    index: "03",
-    title: "Vous avez le contrôle",
-    text: "Les spectateurs peuvent saboter notre progression grâce aux dons.",
-    icon: ControlMark,
-  },
-]
 
 export function Hero() {
   return (
@@ -49,7 +27,7 @@ export function Hero() {
         </p>
         <div className="mt-6 flex w-full flex-col items-center gap-3">
           <p className="max-w-3xl text-[clamp(1.25rem,2.2vw,1.7rem)] leading-snug font-medium text-white">
-            Vous avez le pouvoir de nous saboter en faisant un don !
+            Tu as le pouvoir de tout changer!
           </p>
           <span className="donate-arrows" aria-hidden="true">
             <svg viewBox="0 0 24 24">
@@ -73,23 +51,42 @@ export function Concept() {
   return (
     <section id="concept" className="scroll-mt-28 pt-6 pb-4 md:pt-8 md:pb-6">
       <Container>
-        <ol className="feature-board divide-y divide-white/10 rounded-[1.5rem]">
-          {FEATURES.map((feature) => {
-            const Icon = feature.icon
-            return (
-              <li key={feature.index} className="grid items-center gap-5 px-5 py-6 last:border-b-0 sm:px-8 md:grid-cols-[5rem_1fr_1.3fr]">
-                <span className="font-display text-4xl text-white/30">{feature.index}</span>
-                <div className="flex items-center gap-4 text-unreal">
-                  <Icon />
-                  <h3 className="font-display text-[clamp(1.7rem,7vw,2.25rem)] tracking-[0.04em] text-white uppercase md:text-4xl">
-                    {feature.title}
-                  </h3>
-                </div>
-                <p className="text-white/68">{feature.text}</p>
-              </li>
-            )
-          })}
-        </ol>
+        <style>{`
+          @media (max-width: 720px) {
+            .infinity-scene {
+              aspect-ratio: 2.25 / 1 !important;
+              object-position: center top !important;
+            }
+            .infinity-logo {
+              top: 0.3rem !important;
+              width: min(34%, 6.6rem) !important;
+            }
+            .infinity-caption {
+              top: 73% !important;
+            }
+            .infinity-caption-title {
+              font-size: 2.05rem !important;
+            }
+          }
+        `}</style>
+        <figure className="infinity-poster" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
+          <img
+            src="/infinity-scene.jpg"
+            alt="Symbole infini au-dessus d’un paysage"
+            className="infinity-scene"
+            style={{ display: "block", width: "100%", objectFit: "cover", transform: "scale(1.06)", filter: "blur(4px)" }}
+          />
+          <img
+            src="/infinite-logo.png"
+            alt="Fortnite Infinité"
+            className="infinity-logo"
+            style={{ position: "absolute", left: "50%", zIndex: 1, height: "auto", transform: "translateX(-50%)" }}
+          />
+          <p className="infinity-caption">
+            <span className="infinity-caption-title">Un live infini</span>
+            <span className="infinity-caption-line">tant que cet objectif quasiment impossible n’est pas accompli.</span>
+          </p>
+        </figure>
       </Container>
     </section>
   )

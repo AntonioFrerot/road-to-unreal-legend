@@ -41,7 +41,7 @@ export function TwitchWatchButton({
         <span className={labelClassName}>{label}</span>
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button
             type="button"
             className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm"

@@ -3,7 +3,8 @@
 import { useRef, type PointerEvent } from "react"
 import { useAccount } from "@/components/account-provider"
 import { challenges } from "@/config/challenges"
-import { formatEuro } from "@/lib/text"
+import { JetonAmount } from "@/components/jeton-amount"
+import { cardJetons, formatJetons } from "@/lib/text"
 
 const SHINE: Record<number, number> = {
   99: 0.18,
@@ -42,6 +43,12 @@ function Motif({ look }: { look: Challenge["look"] }) {
     legend: <path {...common} d="M12 3.2 17.2 10 12 20.8 6.8 10 12 3.2z" />,
     shield: <path {...common} d="M12 3.2 18.5 6v5.6c0 4.2-2.8 6.6-6.5 8.6-3.7-2-6.5-4.4-6.5-8.6V6L12 3.2z" />,
     pick: <path {...common} d="M5 8.5 13.5 5l2.2 3.2-4.2 1.6L5 8.5zM10.2 10.4 17.8 20" />,
+    build: (
+      <>
+        <path {...common} d="M4.5 8h15M4.5 12.5h15M4.5 17h15" />
+        <path {...common} d="M7.2 19.4 16.8 4.6" />
+      </>
+    ),
     together: (
       <>
         <circle {...common} cx="8" cy="8.5" r="2" />
@@ -103,7 +110,7 @@ function ChallengeCard({
       type="button"
       className={`challenge challenge-${size}`}
       style={{ ["--shine" as string]: SHINE[challenge.cents] }}
-      aria-label={`${formatEuro(challenge.cents)}. ${challenge.title}`}
+      aria-label={`${formatJetons(cardJetons(challenge.cents))}. ${challenge.title}`}
       onClick={() => openPurchase({ title: challenge.title, cents: challenge.cents })}
       onPointerMove={tilt}
       onPointerLeave={rest}
@@ -121,7 +128,9 @@ function ChallengeCard({
           <Motif look={challenge.look} />
           <span className="challenge-foil" aria-hidden="true" />
           <span className="challenge-glare" aria-hidden="true" />
-          <span className="challenge-price">{formatEuro(challenge.cents)}</span>
+          <span className="challenge-price">
+            <JetonAmount count={cardJetons(challenge.cents)} />
+          </span>
           <span className="challenge-title">{challenge.title}</span>
         </span>
       </span>
@@ -129,8 +138,29 @@ function ChallengeCard({
   )
 }
 
+export function ChallengeMini({ title, cents }: { title: string; cents: number }) {
+  const challenge = challenges.find((item) => item.title === title)
+  const look = challenge?.look ?? "chair"
+  return (
+    <div className="challenge event-card" style={{ ["--shine" as string]: SHINE[challenge?.cents ?? 0] ?? 0.4 }} aria-hidden="true">
+      <span className="challenge-body">
+        <span className={`challenge-plate challenge-${look}`}>
+          <Motif look={look} />
+          <span className="challenge-foil" />
+          <span className="challenge-price">
+            <JetonAmount count={cents} />
+          </span>
+          <span className="challenge-title">{title}</span>
+        </span>
+      </span>
+    </div>
+  )
+}
+
 export function ChallengeGallery() {
-  const gallery = challenges.filter((challenge) => challenge.place === "gallery").sort((left, right) => left.cents - right.cents)
+  const gallery = challenges
+    .filter((challenge) => challenge.place === "gallery")
+    .sort((left, right) => left.cents - right.cents)
   const center = challenges.find((challenge) => challenge.place === "center")!
   const rare = challenges.find((challenge) => challenge.place === "rare")!
 

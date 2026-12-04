@@ -23,7 +23,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "L’achat a échoué. Réessayez." }, { status: 400 })
   }
   const title = body && typeof body === "object" && typeof (body as { title?: unknown }).title === "string" ? (body as { title: string }).title : ""
-  const result = await buyCard(readSession(request), title)
+  const players = body && typeof body === "object" ? (body as { players?: unknown }).players : undefined
+  const result = await buyCard(readSession(request), title, players)
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
   return NextResponse.json({ account: result.account })
 }

@@ -1,7 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { formatEuro } from "@/lib/text"
+import { Shield, X } from "lucide-react"
+import { useAccount } from "@/components/account-provider"
+import { ChallengeMini } from "@/components/challenge-cards"
+import { JetonAmount } from "@/components/jeton-amount"
 
 type Purchase = {
   id: string
@@ -10,10 +13,15 @@ type Purchase = {
   title: string
   cents: number
   hasAvatar: boolean
+  players?: Array<"antonio" | "andrew">
 }
 
 export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
+  const { account, refresh, openAuth } = useAccount()
   const [purchases, setPurchases] = useState(initial)
+  const [target, setTarget] = useState<Purchase | null>(null)
+  const [error, setError] = useState("")
+  const [defending, setDefending] = useState(false)
 
   useEffect(() => {
     let stopped = false
@@ -38,36 +46,101 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
     }
   }, [])
 
+  function askDefend(purchase: Purchase) {
+    if (!account) {
+      openAuth()
+      return
+    }
+    setError("")
+    setTarget(purchase)
+  }
+
+  async function confirmDefend() {
+    if (!target || !account || account.id === target.accountId || account.balanceCents < target.cents) return
+    setDefending(true)
+    setError("")
+    try {
+      const response = await fetch("/api/purchases/defend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: target.id }),
+      })
+      const payload = (await response.json()) as { error?: string }
+      if (!response.ok) {
+        setError(payload.error || "La défense a échoué. Réessayez.")
+        return
+      }
+      setTarget(null)
+      await refresh()
+      window.dispatchEvent(new Event("rtul-purchases"))
+    } catch {
+      setError("La défense a échoué. Réessayez.")
+    } finally {
+      setDefending(false)
+    }
+  }
+
+  const ownEvent = Boolean(target && account && account.id === target.accountId)
+  const enough = Boolean(target && account && account.balanceCents >= target.cents)
+
   return (
     <section className="starea-history" aria-live="polite">
-      <h2 className="font-display text-3xl tracking-[0.04em]">Historique</h2>
+      <h2 className="font-display text-3xl tracking-[0.04em]">Événements à venir</h2>
       {purchases.length === 0 ? (
-        <p className="mt-4 text-white/60">Aucune carte achetée pour le moment.</p>
+        <p className="mt-4 text-white/60">Aucun événement à venir.</p>
       ) : (
         <ol className="mt-4 divide-y divide-white/10">
           {purchases.map((purchase) => (
-            <li key={purchase.id} className="flex items-center justify-between gap-4 py-4">
-              <span className="flex min-w-0 items-center gap-3">
+            <li key={purchase.id} className="event-row">
+              <span className="event-main">
                 {purchase.hasAvatar ? (
-                  <img
-                    src={`/api/avatars/${purchase.accountId}`}
-                    alt=""
-                    className="h-10 w-10 shrink-0 rounded-full object-cover"
-                  />
+                  <img src={`/api/avatars/${purchase.accountId}`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                 ) : (
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
                     {purchase.pseudo.slice(0, 1).toUpperCase()}
                   </span>
                 )}
-                <span className="min-w-0">
-                  <span className="block truncate text-lg">{purchase.pseudo} a acheté {purchase.title}</span>
-                </span>
+                <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
+                <ChallengeMini title={purchase.title} cents={purchase.cents} />
               </span>
-              <span className="font-display shrink-0 text-2xl text-electric">{formatEuro(purchase.cents)}</span>
+              <button type="button" className="event-defend" onClick={() => askDefend(purchase)}>
+                <Shield aria-hidden="true" />
+                Défendre
+              </button>
             </li>
           ))}
         </ol>
       )}
+      {target && account ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setTarget(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="defense-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs tracking-[0.22em] text-electric uppercase">
+                  Solde <JetonAmount count={account.balanceCents} />
+                </p>
+                <h2 id="defense-title" className="font-display mt-2 text-4xl tracking-wide">
+                  DÉFENDRE
+                </h2>
+              </div>
+              <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setTarget(null)}>
+                <X className="h-4 w-4" />
+                <span className="sr-only">Fermer</span>
+              </button>
+            </div>
+            <p className="mt-4 text-lg leading-7 text-white">
+              Vous êtes sur le point de défendre « {target.title} » pour <JetonAmount count={target.cents} />. Cet événement sera annulé.
+            </p>
+            {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
+            {!ownEvent && !enough ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour défendre cet événement.</p> : null}
+            {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
+            <button type="button" className="btn btn-primary mt-6 w-full" disabled={defending || ownEvent || !enough} onClick={() => void confirmDefend()}>
+              {defending ? "Défense…" : "Défendre"}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
