@@ -135,13 +135,15 @@ export function PrizeWheel() {
     try {
       const response = await fetch("/api/wheel", { method: "POST" })
       const payload = (await response.json()) as { index?: number; jetons?: number; error?: string }
-      if (!response.ok || typeof payload.index !== "number" || typeof payload.jetons !== "number") {
+      const index = payload.index
+      const jetons = payload.jetons
+      if (!response.ok || typeof index !== "number" || typeof jetons !== "number") {
         setError(payload.error || "La roue n’a pas tourné. Réessayez.")
         setSpinning(false)
         void refresh()
         return
       }
-      const landing = 360 - (payload.index * SLICE + SLICE / 2)
+      const landing = 360 - (index * SLICE + SLICE / 2)
       const from = rotationRef.current
       const target = Math.floor(from / 360) * 360 + 360 * 6 + landing
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -149,7 +151,7 @@ export function PrizeWheel() {
       if (reduce) {
         rotationRef.current = target
         setRotation(target)
-        setWon(payload.jetons)
+        setWon(jetons)
         setSpinning(false)
         return
       }
@@ -164,7 +166,7 @@ export function PrizeWheel() {
           requestAnimationFrame(frame)
           return
         }
-        setWon(payload.jetons)
+        setWon(jetons)
         setSpinning(false)
       }
       requestAnimationFrame(frame)

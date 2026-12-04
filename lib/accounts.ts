@@ -506,7 +506,7 @@ export async function buyCard(token: string | undefined, title: string, playersI
   if (!challenge) return { ok: false as const, error: "Cette carte n’existe pas." }
   const choosesPlayer = challengeChoosesPlayer(challenge.title)
   const players = choosesPlayer ? selectedPlayers(playersInput) : []
-  if (choosesPlayer && !players) return { ok: false as const, error: "Choisissez Antonio, Andrew, ou les deux." }
+  if (!players) return { ok: false as const, error: "Choisissez Antonio, Andrew, ou les deux." }
   const cents = cardJetons(challenge.cents) + (players.length === 2 ? 100 : 0)
   const ordered = playerIds.filter((id) => players.includes(id))
   return exclusive(() =>
