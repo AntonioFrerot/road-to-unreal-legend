@@ -169,10 +169,13 @@ export function PrizeWheel() {
   return (
     <>
       <style>{`
+        @keyframes wheel-fab-spin {
+          to { transform: rotate(360deg); }
+        }
         .wheel-fab {
           display: grid !important;
-          width: 5.5rem !important;
-          height: 5.5rem !important;
+          width: 4.75rem !important;
+          height: 4.75rem !important;
           padding: 0 !important;
           border: 2px solid rgba(255, 255, 255, 0.85) !important;
           border-radius: 999px !important;
@@ -185,6 +188,11 @@ export function PrizeWheel() {
         }
         .wheel-fab:active {
           transform: scale(0.96) !important;
+        }
+        .wheel-fab-rotor {
+          transform-box: view-box !important;
+          transform-origin: 40px 40px !important;
+          animation: wheel-fab-spin 16s linear infinite !important;
         }
       `}</style>
       <button type="button" className="wheel-fab" aria-label="Ouvrir la roue" onClick={openWheel}>

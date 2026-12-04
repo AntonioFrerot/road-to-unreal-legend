@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import { Check, Plus, X } from "lucide-react"
+import { Check, Plus, Trash2, X } from "lucide-react"
 import { AccountDialog } from "@/components/account-dialog"
 import { ChallengeSelect } from "@/components/challenge-cards"
 import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
@@ -274,9 +274,14 @@ function PurchaseDialog({
           .fusion-card.is-selected { border-color: #f5f3ff !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9) !important; }
           .fusion-card.is-focused:not(.is-selected) { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.95) !important; }
           .fusion-card.is-selected.is-focused { box-shadow: 0 0 0 3px #f5f3ff, 0 0 0 6px rgba(168, 85, 247, 0.9) !important; }
-          .fusion-add, .fusion-remove { flex: none; border: 0; border-radius: 999px; padding: 0.45rem 0.85rem; color: #ffffff; font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+          .fusion-add, .fusion-remove { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; border: 0; border-radius: 999px; padding: 0.45rem 0.85rem; color: #ffffff; font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
           .fusion-add { background: #8b5cf6; }
           .fusion-remove { background: #e11d48; }
+          @media (max-width: 767px) {
+            .player-pick { position: relative; padding-right: 1.7rem !important; }
+            .player-check { position: absolute !important; top: 0.5rem; right: 0.5rem; width: 1.05rem !important; height: 1.05rem !important; }
+            .player-check svg { width: 0.7rem !important; height: 0.7rem !important; }
+          }
           .challenge-picker .challenge-plate { min-height: 5.4rem !important; padding: 0.5rem 0.45rem 0.55rem !important; }
           .challenge-picker .challenge-title { font-size: 0.58rem !important; }
           .purchase-confirm { justify-content: space-between !important; width: 100% !important; }
@@ -304,7 +309,7 @@ function PurchaseDialog({
         </p>
         {asksPlayer ? (
           <>
-            <p className="mt-5 text-sm text-white">Sélectionner un joueur :</p>
+            <p className="mt-5 text-sm text-white">Sélectionner un ou deux joueurs :</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               {PLAYERS.map((player) => {
                 const selected = players.includes(player.id)
@@ -314,12 +319,12 @@ function PurchaseDialog({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onToggle(player.id)}
-                    className={`flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
+                    className={`player-pick flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
                   >
                     <img src={player.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
                     <span className="min-w-0 flex-1 text-base text-white">{player.name}</span>
                     <span
-                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border ${selected ? "border-[#c4b5fd] bg-[#8b5cf6] text-white" : "border-white/40 text-transparent"}`}
+                      className={`player-check grid h-6 w-6 shrink-0 place-items-center rounded-md border ${selected ? "border-[#c4b5fd] bg-[#8b5cf6] text-white" : "border-white/40 text-transparent"}`}
                       aria-hidden="true"
                     >
                       <Check className="h-4 w-4" strokeWidth={3} />
@@ -331,13 +336,13 @@ function PurchaseDialog({
             <p className="mt-3 text-sm text-white/60">
               Sélectionner les deux ajoute <JetonAmount count={100} />, une seule fois.
             </p>
-            {players.length === 0 ? <p className="mt-3 text-sm text-white">Choisissez Antonio, Andrew, ou les deux.</p> : null}
           </>
         ) : null}
         <p className="mt-5 text-xs tracking-[0.18em] text-white/55 uppercase">Fusionner des cartes</p>
         <div className="mt-2 flex items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-white/60">Faites défiler et choisissez les défis de la même partie.</p>
           <button type="button" className={added ? "fusion-remove" : "fusion-add"} onClick={added ? onRemove : onAdd}>
+            {added ? <Trash2 className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
             {added ? "Supprimer" : "Ajouter"}
           </button>
         </div>

@@ -1618,14 +1618,34 @@ button:disabled,
   }
 }
 
+@media (max-width: 767px) {
+  .player-pick {
+    position: relative;
+    padding-right: 1.7rem;
+  }
+
+  .player-check {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .player-check svg {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+}
+
 .wheel-fab {
   position: fixed;
   right: 1rem;
   bottom: 1rem;
   z-index: 40;
   display: grid;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: 4.75rem;
+  height: 4.75rem;
   place-items: center;
   padding: 0;
   border: 2px solid rgba(255, 255, 255, 0.85);
@@ -1816,8 +1836,6 @@ button:disabled,
   .sigil-float,
   .text-aurora,
   .infinity-caption-title,
-  .wheel-fab,
-  .wheel-fab-rotor,
   .holo-sheen,
   .scroll-cue-line,
   .pedestal[data-tone="gold"]::after {
