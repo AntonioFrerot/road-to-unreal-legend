@@ -3,7 +3,7 @@ import { ProfilePanel } from "@/components/profile-panel"
 
 export const metadata: Metadata = {
   title: "Mon profil",
-  description: "Photo, pseudo, mot de passe et solde.",
+  description: "Photo, e-mail, mot de passe et solde.",
 }
 
 export default function ProfilePage() {

@@ -1,5 +1,5 @@
 import { connection, NextResponse } from "next/server"
-import { createAccount, updateEmail, updatePassword, updatePseudo } from "@/lib/accounts"
+import { createAccount, updateEmail, updatePassword } from "@/lib/accounts"
 import { allowRequest, clientKey } from "@/lib/rate-limit"
 import { clearSession, readSession, withSession } from "@/lib/session"
 
@@ -38,12 +38,13 @@ export async function PATCH(request: Request) {
   }
   const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {}
   const token = readSession(request)
+  if (typeof input.pseudo === "string") {
+    return NextResponse.json({ error: "Le pseudo ne peut pas être modifié." }, { status: 400 })
+  }
   const result =
     typeof input.email === "string"
       ? await updateEmail(token, input.email)
-      : typeof input.pseudo === "string"
-        ? await updatePseudo(token, input.pseudo)
-        : await updatePassword(token, input.currentPassword, input.password)
+      : await updatePassword(token, input.currentPassword, input.password)
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
   return NextResponse.json({ account: result.account })
 }

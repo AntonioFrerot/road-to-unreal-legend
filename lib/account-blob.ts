@@ -24,7 +24,7 @@ export async function writeStateBlob(raw: string, etag: string | null) {
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: "application/json",
-    cacheControlMaxAge: 60,
+    cacheControlMaxAge: 0,
     ...(etag ? { ifMatch: etag } : {}),
   })
 }
@@ -35,7 +35,7 @@ export async function writeAvatarBlob(id: string, ext: string, bytes: Buffer, ty
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: type,
-    cacheControlMaxAge: 60,
+    cacheControlMaxAge: 0,
   })
 }
 

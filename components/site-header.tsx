@@ -93,7 +93,7 @@ export function SiteHeader() {
           </button>
           {account ? (
             <Link href="/profil" className="header-profile header-profile-bar">
-              {account.hasAvatar ? <img src={`/api/avatars/${account.id}`} alt="" /> : <UserRound />}
+              {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" /> : <UserRound />}
               Profil
             </Link>
           ) : (
@@ -123,7 +123,7 @@ export function SiteHeader() {
           <div className="menu-mobile-profile">
             {account ? (
               <Link href="/profil" className="header-profile" onClick={() => setOpenPath(null)}>
-                {account.hasAvatar ? <img src={`/api/avatars/${account.id}`} alt="" /> : <UserRound />}
+                {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" /> : <UserRound />}
                 Profil
               </Link>
             ) : (

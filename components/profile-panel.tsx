@@ -29,7 +29,6 @@ async function preparePhoto(file: File) {
 
 export function ProfilePanel() {
   const { account, ready, refresh, replaceAccount, openAuth } = useAccount()
-  const [pseudo, setPseudo] = useState("")
   const [email, setEmail] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
@@ -76,7 +75,6 @@ export function ProfilePanel() {
       setMessage(success)
       setPassword("")
       setCurrentPassword("")
-      setPseudo("")
       void refresh()
       return true
     } catch {
@@ -85,11 +83,6 @@ export function ProfilePanel() {
     } finally {
       setBusy(false)
     }
-  }
-
-  async function changePseudo(event: FormEvent) {
-    event.preventDefault()
-    await send("/api/accounts", { pseudo }, "Pseudo enregistré.")
   }
 
   async function changePassword(event: FormEvent) {
@@ -117,7 +110,8 @@ export function ProfilePanel() {
     const form = new FormData()
     form.set("photo", prepared)
     const saved = await send("/api/accounts/avatar", form, "Photo enregistrée.")
-    if (!saved) setPreview("")
+    setPreview("")
+    if (!saved) return
   }
 
   async function logout() {
@@ -133,7 +127,11 @@ export function ProfilePanel() {
       <h1 className="font-display mt-3 text-5xl tracking-[0.04em]">MON PROFIL</h1>
       <div className="mt-8 flex items-center gap-4">
         {preview || account.hasAvatar ? (
-          <img src={preview || `/api/avatars/${account.id}?v=${photoVersion}`} alt="" className="h-24 w-24 rounded-full object-cover" />
+          <img
+            src={preview || `/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? String(photoVersion))}`}
+            alt=""
+            className="h-24 w-24 rounded-full object-cover"
+          />
         ) : (
           <span className="grid h-24 w-24 place-items-center rounded-full bg-white/10 font-display text-4xl">
             {account.pseudo.slice(0, 1).toUpperCase()}
@@ -170,19 +168,14 @@ export function ProfilePanel() {
             required
           />
         </label>
-        {account.email ? <p className="mt-2 text-sm text-white/55">Adresse actuelle : {account.email}</p> : null}
+        {account.email ? (
+          <div className="mt-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3">
+            <p className="text-xs tracking-[0.16em] text-electric uppercase">Adresse enregistrée</p>
+            <p className="mt-1 text-lg break-all text-white">{account.email}</p>
+          </div>
+        ) : null}
         <button type="submit" className="btn btn-quiet mt-3 min-h-10 px-4" disabled={busy}>
           {account.email ? "Changer l’adresse e-mail" : "Ajouter l’adresse e-mail"}
-        </button>
-      </form>
-
-      <form className="mt-8" onSubmit={changePseudo}>
-        <label className="block text-sm text-white/70">
-          Nouveau pseudo
-          <input className="field mt-2" maxLength={24} value={pseudo} onChange={(event) => setPseudo(event.target.value)} required />
-        </label>
-        <button type="submit" className="btn btn-quiet mt-3 min-h-10 px-4" disabled={busy}>
-          Changer le pseudo
         </button>
       </form>
 

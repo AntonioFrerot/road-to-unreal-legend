@@ -90,6 +90,7 @@ type StoredAccount = {
   balanceCents: number
   email?: string
   avatarExt?: string
+  avatarUpdatedAt?: string
   hasDonated?: boolean
   wheelSpunAt?: string
 }
@@ -224,6 +225,8 @@ function normalizeState(value: Partial<State> | null): State {
       if (spun) next.wheelSpunAt = spun
       else delete next.wheelSpunAt
       if (!next.hasDonated) delete next.hasDonated
+      if (typeof next.avatarUpdatedAt !== "string") delete next.avatarUpdatedAt
+      if (typeof next.email !== "string" || !next.email) delete next.email
       return next
     }),
     purchases,
@@ -286,6 +289,7 @@ function present(account: StoredAccount): PublicAccount {
     email: account.email ?? null,
     balanceCents: account.balanceCents || 0,
     hasAvatar: Boolean(account.avatarExt),
+    avatarUpdatedAt: account.avatarUpdatedAt ?? null,
     hasDonated: account.hasDonated === true,
     nextSpinAt: nextSpinAt(account.wheelSpunAt),
   }
@@ -363,25 +367,6 @@ export async function accountFromSession(token: string | undefined): Promise<Pub
   return account ? present(account) : null
 }
 
-export async function updatePseudo(token: string | undefined, value: unknown) {
-  const pseudo = acceptedPseudo(value)
-  if (!pseudo) return { ok: false as const, error: "Choisissez un pseudo de 2 à 24 caractères, sans lien ni arobase." }
-  return exclusive(() =>
-    update((state) => {
-      const account = state.accounts.find((item) => item.sessionToken === token)
-      if (!account) return { ok: false as const, error: "Connectez-vous pour modifier votre profil." }
-      if (state.accounts.some((item) => item.id !== account.id && samePseudo(item.pseudo, pseudo))) {
-        return { ok: false as const, error: "Ce pseudo est déjà utilisé. Choisissez-en un autre, sinon le don créditerait le mauvais compte." }
-      }
-      account.pseudo = pseudo
-      for (const purchase of state.purchases) {
-        if (purchase.accountId === account.id) purchase.pseudo = pseudo
-      }
-      return { ok: true as const, account: present(account) }
-    }),
-  )
-}
-
 export async function updateEmail(token: string | undefined, value: unknown) {
   const email = normalizeEmail(value)
   if (!email) return { ok: false as const, error: "Indiquez une adresse e-mail valide." }
@@ -454,6 +439,7 @@ export async function saveAvatar(token: string | undefined, bytes: Buffer) {
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous pour modifier votre photo." }
       account.avatarExt = ext
+      account.avatarUpdatedAt = new Date().toISOString()
       return { ok: true as const, account: present(account) }
     }),
   )
