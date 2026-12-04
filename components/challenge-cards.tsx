@@ -140,21 +140,23 @@ function ChallengeCard({
 
 export function ChallengeSelect({
   title,
-  selected,
-  onToggle,
+  added,
+  focused,
+  onChoose,
 }: {
   title: string
-  selected: boolean
-  onToggle: () => void
+  added: boolean
+  focused: boolean
+  onChoose: () => void
 }) {
   const challenge = challenges.find((item) => item.title === title)
   if (!challenge) return null
   return (
     <button
       type="button"
-      className={`fusion-card${selected ? " is-selected" : ""}`}
-      aria-pressed={selected}
-      onClick={onToggle}
+      className={`fusion-card${added ? " is-selected" : ""}${focused ? " is-focused" : ""}`}
+      aria-pressed={added}
+      onClick={onChoose}
     >
       <span className="challenge challenge-picker" style={{ ["--shine" as string]: SHINE[challenge.cents] }}>
         <span className="challenge-body">
@@ -200,6 +202,38 @@ export function ChallengeGallery() {
 
   return (
     <div className="museum">
+      <style>{`
+        .museum-grid .challenge-title {
+          display: grid !important;
+          align-content: center !important;
+          min-height: calc(1.35em * 2) !important;
+        }
+        @media (max-width: 767px) {
+          .museum-grid .challenge-plate {
+            min-height: 8.5rem !important;
+            padding-left: 0.4rem !important;
+            padding-right: 0.4rem !important;
+          }
+          .museum-grid .challenge-title {
+            max-width: none !important;
+          }
+        }
+        @media (max-width: 389px) {
+          .museum-grid .challenge-title {
+            font-size: 0.66rem !important;
+          }
+        }
+        @media (max-width: 340px) {
+          .museum-grid .challenge-title {
+            font-size: 0.62rem !important;
+          }
+        }
+        .museum-featured .challenge-title {
+          display: block !important;
+          align-content: normal !important;
+          min-height: 0 !important;
+        }
+      `}</style>
       <div className="museum-grid">
         {gallery.map((challenge) => (
           <ChallengeCard key={challenge.title} challenge={challenge} size="gallery" />

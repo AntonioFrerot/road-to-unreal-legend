@@ -1,10 +1,10 @@
 "use client"
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import { Plus, X } from "lucide-react"
+import { Check, Plus, X } from "lucide-react"
 import { AccountDialog } from "@/components/account-dialog"
 import { ChallengeSelect } from "@/components/challenge-cards"
-import { challengeChoosesPlayer, challenges, purchaseJetons } from "@/config/challenges"
+import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
 import { JetonAmount } from "@/components/jeton-amount"
 import type { PublicAccount } from "@/lib/public-account"
 
@@ -34,14 +34,16 @@ export function useAccount() {
   return value
 }
 
+type CardPick = { title: string; players: PlayerId[] }
+
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<PublicAccount | null>(null)
   const [ready, setReady] = useState(false)
   const [auth, setAuth] = useState<ChallengeChoice | null | false>(false)
   const [recharge, setRecharge] = useState(false)
   const [purchase, setPurchase] = useState<ChallengeChoice | null>(null)
-  const [players, setPlayers] = useState<PlayerId[]>([])
-  const [titles, setTitles] = useState<string[]>([])
+  const [picks, setPicks] = useState<CardPick[]>([])
+  const [focus, setFocus] = useState("")
   const [purchaseError, setPurchaseError] = useState("")
   const [buying, setBuying] = useState(false)
   const refreshGeneration = useRef(0)
@@ -91,37 +93,51 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       return
     }
     setPurchaseError("")
-    setPlayers([])
-    setTitles([challenge.title])
+    setPicks([{ title: challenge.title, players: [] }])
+    setFocus(challenge.title)
     setPurchase(challenge)
   }
 
-  function toggleTitle(title: string) {
+  function focusCard(title: string) {
     setPurchaseError("")
-    setTitles((current) => {
-      if (current.includes(title)) {
-        if (current.length === 1) return current
-        return current.filter((item) => item !== title)
-      }
-      return [...current, title]
+    setFocus(title)
+  }
+
+  function addFocused() {
+    setPurchaseError("")
+    setPicks((current) => {
+      if (current.some((card) => card.title === focus)) return current
+      if (challengeStandsAlone(focus) || current.some((card) => challengeStandsAlone(card.title))) return current
+      return [...current, { title: focus, players: [] }]
     })
+  }
+
+  function removeFocused() {
+    setPurchaseError("")
+    setPicks((current) => current.filter((card) => card.title !== focus))
   }
 
   function togglePlayer(id: PlayerId) {
     setPurchaseError("")
-    setPlayers((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+    setPicks((current) =>
+      current.map((card) => {
+        if (card.title !== focus || !challengeChoosesPlayer(card.title)) return card
+        const players = card.players.includes(id) ? card.players.filter((item) => item !== id) : [...card.players, id]
+        return { ...card, players }
+      }),
+    )
   }
 
   async function confirmPurchase() {
-    const needsPlayer = titles.some((title) => challengeChoosesPlayer(title))
-    if (!purchase || titles.length === 0 || (needsPlayer && players.length === 0)) return
+    const missingPlayer = picks.some((card) => challengeChoosesPlayer(card.title) && card.players.length === 0)
+    if (!purchase || picks.length === 0 || missingPlayer) return
     setBuying(true)
     setPurchaseError("")
     try {
       const response = await fetch("/api/purchases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titles, players }),
+        body: JSON.stringify({ cards: picks }),
       })
       const payload = (await response.json()) as { account?: PublicAccount; error?: string }
       if (!response.ok || !payload.account) {
@@ -182,13 +198,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         <PurchaseDialog
           account={account}
           purchase={purchase}
-          titles={titles}
-          players={players}
+          picks={picks}
+          focus={focus}
           error={purchaseError}
           buying={buying}
           onClose={() => setPurchase(null)}
+          onFocus={focusCard}
+          onAdd={addFocused}
+          onRemove={removeFocused}
           onToggle={togglePlayer}
-          onToggleTitle={toggleTitle}
           onConfirm={() => void confirmPurchase()}
         />
       ) : null}
@@ -199,32 +217,53 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 function PurchaseDialog({
   account,
   purchase,
-  titles,
-  players,
+  picks,
+  focus,
   error,
   buying,
   onClose,
+  onFocus,
+  onAdd,
+  onRemove,
   onToggle,
-  onToggleTitle,
   onConfirm,
 }: {
   account: PublicAccount
   purchase: ChallengeChoice
-  titles: string[]
-  players: PlayerId[]
+  picks: CardPick[]
+  focus: string
   error: string
   buying: boolean
   onClose: () => void
+  onFocus: (title: string) => void
+  onAdd: () => void
+  onRemove: () => void
   onToggle: (id: PlayerId) => void
-  onToggleTitle: (title: string) => void
   onConfirm: () => void
 }) {
-  const chosen = titles.length > 0 ? titles : [purchase.title]
-  const choosesPlayer = chosen.some((title) => challengeChoosesPlayer(title))
-  const total = purchaseJetons(chosen, choosesPlayer ? players.length : 0)
+  const added = picks.some((card) => card.title === focus)
+  const focused = picks.find((card) => card.title === focus)
+  const asksPlayer = added && challengeChoosesPlayer(focus)
+  const players = focused?.players ?? []
+  const missingPlayer = picks.some((card) => challengeChoosesPlayer(card.title) && card.players.length === 0)
+  const both = picks.some((card) => card.players.length === 2)
+  const total = purchaseJetons(
+    picks.map((card) => card.title),
+    both ? 2 : picks.some((card) => challengeChoosesPlayer(card.title)) ? 1 : 0,
+  )
   const enough = account.balanceCents >= total
-  const blocked = (choosesPlayer && players.length === 0) || !enough || buying
-  const strip = [purchase.title, ...challenges.map((challenge) => challenge.title).filter((title) => title !== purchase.title)]
+  const blocked = picks.length === 0 || missingPlayer || !enough || buying
+  const row = useRef<HTMLDivElement>(null)
+  const pool = challenges.filter((challenge) => (challengeStandsAlone(purchase.title) ? challenge.title === purchase.title : !challengeStandsAlone(challenge.title)))
+  const byPrice = (left: (typeof challenges)[number], right: (typeof challenges)[number]) => left.cents - right.cents
+  const addedTitles = picks.map((card) => card.title)
+  const strip = [
+    ...pool.filter((challenge) => addedTitles.includes(challenge.title)).sort(byPrice),
+    ...pool.filter((challenge) => !addedTitles.includes(challenge.title)).sort(byPrice),
+  ].map((challenge) => challenge.title)
+  useEffect(() => {
+    row.current?.scrollTo({ left: 0 })
+  }, [addedTitles.join("|")])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
@@ -233,6 +272,11 @@ function PurchaseDialog({
           .fusion-row { display: flex !important; flex-wrap: nowrap !important; gap: 0.7rem; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.35rem 0.15rem 0.75rem; }
           .fusion-card { flex: none !important; width: 6.5rem !important; border: 2px solid transparent; border-radius: 0.95rem; background: transparent; padding: 0; }
           .fusion-card.is-selected { border-color: #f5f3ff !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9) !important; }
+          .fusion-card.is-focused:not(.is-selected) { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.95) !important; }
+          .fusion-card.is-selected.is-focused { box-shadow: 0 0 0 3px #f5f3ff, 0 0 0 6px rgba(168, 85, 247, 0.9) !important; }
+          .fusion-add, .fusion-remove { flex: none; border: 0; border-radius: 999px; padding: 0.45rem 0.85rem; color: #ffffff; font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+          .fusion-add { background: #8b5cf6; }
+          .fusion-remove { background: #e11d48; }
           .challenge-picker .challenge-plate { min-height: 5.4rem !important; padding: 0.5rem 0.45rem 0.55rem !important; }
           .challenge-picker .challenge-title { font-size: 0.58rem !important; }
           .purchase-confirm { justify-content: space-between !important; width: 100% !important; }
@@ -252,13 +296,15 @@ function PurchaseDialog({
           </button>
         </div>
         <p className="mt-4 text-lg leading-7 text-white">
-          {chosen.length > 1
+          {picks.length > 1
             ? "Ces cartes seront jouées dans la même partie."
-            : <>Vous êtes sur le point d’acheter « {purchase.title} ».</>}
+            : picks.length === 1
+              ? <>Vous êtes sur le point d’acheter « {picks[0].title} ».</>
+              : "Ajoutez une carte pour continuer."}
         </p>
-        {choosesPlayer ? (
+        {asksPlayer ? (
           <>
-            <p className="mt-5 text-xs tracking-[0.18em] text-white/55 uppercase">Joueur</p>
+            <p className="mt-5 text-sm text-white">Sélectionner un joueur :</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               {PLAYERS.map((player) => {
                 const selected = players.includes(player.id)
@@ -270,29 +316,40 @@ function PurchaseDialog({
                     onClick={() => onToggle(player.id)}
                     className={`flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
                   >
-                    <img src={player.photo} alt="" className="h-11 w-11 rounded-full object-cover" />
-                    <span className="text-base text-white">{player.name}</span>
+                    <img src={player.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                    <span className="min-w-0 flex-1 text-base text-white">{player.name}</span>
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border ${selected ? "border-[#c4b5fd] bg-[#8b5cf6] text-white" : "border-white/40 text-transparent"}`}
+                      aria-hidden="true"
+                    >
+                      <Check className="h-4 w-4" strokeWidth={3} />
+                    </span>
                   </button>
                 )
               })}
             </div>
             <p className="mt-3 text-sm text-white/60">
-              Sélectionner les deux ajoute <JetonAmount count={100} /> par carte concernée.
+              Sélectionner les deux ajoute <JetonAmount count={100} />, une seule fois.
             </p>
             {players.length === 0 ? <p className="mt-3 text-sm text-white">Choisissez Antonio, Andrew, ou les deux.</p> : null}
           </>
         ) : null}
         <p className="mt-5 text-xs tracking-[0.18em] text-white/55 uppercase">Fusionner des cartes</p>
-        <p className="mt-2 text-sm text-white/60">Faites défiler et choisissez les défis de la même partie.</p>
-        <div className="fusion-row mt-3">
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-white/60">Faites défiler et choisissez les défis de la même partie.</p>
+          <button type="button" className={added ? "fusion-remove" : "fusion-add"} onClick={added ? onRemove : onAdd}>
+            {added ? "Supprimer" : "Ajouter"}
+          </button>
+        </div>
+        <div className="fusion-row mt-3" ref={row}>
           {strip.map((title) => (
-            <ChallengeSelect key={title} title={title} selected={chosen.includes(title)} onToggle={() => onToggleTitle(title)} />
+            <ChallengeSelect key={title} title={title} added={addedTitles.includes(title)} focused={title === focus} onChoose={() => onFocus(title)} />
           ))}
         </div>
-        {!enough && (!choosesPlayer || players.length > 0) ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour acheter cette carte.</p> : null}
+        {!enough && picks.length > 0 && !missingPlayer ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour acheter cette carte.</p> : null}
         {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
         <button type="button" className="btn btn-primary purchase-confirm mt-6 w-full" style={{ justifyContent: "space-between" }} disabled={blocked} onClick={onConfirm}>
-          <span>{buying ? "Achat…" : chosen.length > 1 ? "Acheter ces cartes" : "Acheter cette carte"}</span>
+          <span>{buying ? "Achat…" : picks.length > 1 ? "Acheter ces cartes" : "Acheter cette carte"}</span>
           <JetonAmount count={total} />
         </button>
       </div>

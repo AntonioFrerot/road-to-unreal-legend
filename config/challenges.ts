@@ -1,14 +1,14 @@
 import { cardJetons } from "@/lib/text"
 
 export const challenges = [
+  { cents: 99, title: "Une game avec une seule arme (shield, etc. autorisés)", look: "shield", place: "gallery" },
   { cents: 199, title: "Une game en serveur Asie", look: "asia", place: "gallery" },
-  { cents: 99, title: "Une game sans chaise", look: "chair", place: "gallery" },
   { cents: 399, title: "Une game les yeux bandés", look: "blind", place: "gallery" },
   { cents: 199, title: "Une game en 30 fps", look: "fps", place: "gallery" },
-  { cents: 99, title: "Une game où on a le droit qu’aux armes légendaires", look: "legend", place: "gallery" },
-  { cents: 199, title: "Une game sans arme (shield, etc. autorisés)", look: "shield", place: "gallery" },
-  { cents: 299, title: "Une game à la pioche (rien dans l’inventaire)", look: "pick", place: "gallery" },
-  { cents: 199, title: "Interdit de construire", look: "build", place: "gallery" },
+  { cents: 99, title: "Une game qu’avec des items légendaires", look: "legend", place: "gallery" },
+  { cents: 99, title: "Une game sans chaise", look: "chair", place: "gallery" },
+  { cents: 299, title: "Une game à la pioche (shield, etc. non autorisés)", look: "pick", place: "gallery" },
+  { cents: 199, title: "Une game sans construction", look: "build", place: "gallery" },
   { cents: 499, title: "Jouer une game avec nous", look: "together", place: "center" },
   { cents: 999, title: "Retour lobby", look: "lobby", place: "rare" },
 ] as const
@@ -23,15 +23,20 @@ export function challengeChoosesPlayer(title: string) {
   return !sharedCards.has(title)
 }
 
+export function challengeStandsAlone(title: string) {
+  return title === "Retour lobby"
+}
+
 export function purchaseJetons(titles: readonly string[], playerCount: number) {
-  const both = playerCount === 2
   let total = 0
+  let choosesPlayer = false
   for (const title of titles) {
     const challenge = challenges.find((item) => item.title === title)
     if (!challenge) continue
     total += cardJetons(challenge.cents)
-    if (both && challengeChoosesPlayer(title)) total += 100
+    if (challengeChoosesPlayer(title)) choosesPlayer = true
   }
+  if (playerCount === 2 && choosesPlayer) total += 100
   return total
 }
 

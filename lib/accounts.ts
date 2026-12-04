@@ -2,7 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
-import { challengeChoosesPlayer, challenges, purchaseJetons } from "@/config/challenges"
+import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
 import { wheelPrizes } from "@/config/wheel"
 import {
   deleteAvatarBlob,
@@ -19,6 +19,8 @@ import { sanitizeDisplayName } from "@/lib/text"
 const playerIds = ["antonio", "andrew"] as const
 type PlayerId = (typeof playerIds)[number]
 
+type CardPlayers = { title: string; players: PlayerId[] }
+
 type Purchase = {
   id: string
   accountId: string
@@ -28,6 +30,7 @@ type Purchase = {
   cents: number
   createdAt: string
   players?: PlayerId[]
+  cardPlayers?: CardPlayers[]
   defendedAt?: string
   defenderId?: string
 }
@@ -38,6 +41,43 @@ function selectedPlayers(value: unknown): PlayerId[] | null {
   if (unique.length === 0 || unique.length > playerIds.length) return null
   if (!unique.every((item) => item === "antonio" || item === "andrew")) return null
   return unique as PlayerId[]
+}
+
+function storedCardPlayers(value: unknown): CardPlayers[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const cards: CardPlayers[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue
+    const title = (item as { title?: unknown }).title
+    const players = selectedPlayers((item as { players?: unknown }).players)
+    if (typeof title !== "string" || !players) continue
+    cards.push({ title, players: playerIds.filter((id) => players.includes(id)) })
+  }
+  return cards.length > 0 ? cards : undefined
+}
+
+function chosenCards(value: unknown): { ok: true; cards: CardPlayers[] } | { ok: false; error: string } {
+  if (!Array.isArray(value) || value.length === 0) return { ok: false, error: "Choisissez au moins une carte." }
+  const cards: CardPlayers[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object") return { ok: false, error: "Choisissez au moins une carte." }
+    const title = (item as { title?: unknown }).title
+    if (typeof title !== "string" || !challenges.some((challenge) => challenge.title === title)) {
+      return { ok: false, error: "Choisissez au moins une carte." }
+    }
+    if (cards.some((card) => card.title === title)) return { ok: false, error: "Choisissez au moins une carte." }
+    if (!challengeChoosesPlayer(title)) {
+      cards.push({ title, players: [] })
+      continue
+    }
+    const players = selectedPlayers((item as { players?: unknown }).players)
+    if (!players) return { ok: false, error: "Choisissez Antonio, Andrew, ou les deux." }
+    cards.push({ title, players: playerIds.filter((id) => players.includes(id)) })
+  }
+  if (cards.length > 1 && cards.some((card) => challengeStandsAlone(card.title))) {
+    return { ok: false, error: "Retour lobby s’achète seul." }
+  }
+  return { ok: true, cards }
 }
 
 function storedPlayers(value: unknown): PlayerId[] | undefined {
@@ -227,6 +267,9 @@ function normalizeState(value: Partial<State> | null): State {
         const purchase = item as Purchase
         if (typeof purchase.id !== "string" || typeof purchase.title !== "string" || typeof purchase.cents !== "number") return false
         purchase.players = storedPlayers(purchase.players)
+        const cardPlayers = storedCardPlayers(purchase.cardPlayers)
+        if (cardPlayers) purchase.cardPlayers = cardPlayers
+        else delete purchase.cardPlayers
         if (typeof purchase.defendedAt !== "string") delete purchase.defendedAt
         if (typeof purchase.defenderId !== "string") delete purchase.defenderId
         const titles = storedTitles(purchase.titles, purchase.title)
@@ -515,14 +558,16 @@ export async function creditDonations(donations: { id: string; name: string; amo
   )
 }
 
-export async function buyCard(token: string | undefined, titlesInput: unknown, playersInput: unknown) {
-  const titles = chosenTitles(Array.isArray(titlesInput) ? titlesInput : [titlesInput])
-  if (!titles) return { ok: false as const, error: "Choisissez au moins une carte." }
-  const needsPlayer = titles.some((title) => challengeChoosesPlayer(title))
-  const players = needsPlayer ? selectedPlayers(playersInput) : []
-  if (!players) return { ok: false as const, error: "Choisissez Antonio, Andrew, ou les deux." }
-  const cents = purchaseJetons(titles, players.length)
-  const ordered = playerIds.filter((id) => players.includes(id))
+export async function buyCard(token: string | undefined, cardsInput: unknown) {
+  const parsed = chosenCards(cardsInput)
+  if (!parsed.ok) return parsed
+  const cards = parsed.cards
+  const titles = cards.map((card) => card.title)
+  const both = cards.some((card) => card.players.length === 2)
+  const chooses = cards.some((card) => challengeChoosesPlayer(card.title))
+  const cents = purchaseJetons(titles, both ? 2 : chooses ? 1 : 0)
+  const union = playerIds.filter((id) => cards.some((card) => card.players.includes(id)))
+  const cardPlayers = cards.filter((card) => card.players.length > 0)
   return exclusive(() =>
     update((state) => {
       const account = state.accounts.find((item) => item.sessionToken === token)
@@ -538,7 +583,8 @@ export async function buyCard(token: string | undefined, titlesInput: unknown, p
         title: titles[0],
         ...(titles.length > 1 ? { titles } : {}),
         cents,
-        ...(ordered.length > 0 ? { players: ordered } : {}),
+        ...(union.length > 0 ? { players: union } : {}),
+        ...(cardPlayers.length > 0 ? { cardPlayers } : {}),
         createdAt: new Date().toISOString(),
       })
       state.purchases = state.purchases.slice(0, 200)
@@ -628,6 +674,7 @@ export async function adminSnapshot(token: string | undefined) {
       cents: purchase.cents,
       createdAt: purchase.createdAt,
       players: purchase.players,
+      cardPlayers: purchase.cardPlayers,
       defendedAt: purchase.defendedAt,
     })),
   }

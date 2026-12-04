@@ -1176,6 +1176,12 @@ button:disabled,
   line-height: 1.35;
 }
 
+.museum-grid .challenge-title {
+  display: grid;
+  align-content: center;
+  min-height: calc(1.35em * 2);
+}
+
 .challenge-center .challenge-title {
   max-width: 18ch;
   font-size: clamp(1.15rem, 1.8vw, 1.45rem);
@@ -1523,6 +1529,17 @@ button:disabled,
     font-size: 0.78rem;
   }
 
+  .museum-grid .challenge-plate {
+    min-height: 8.5rem;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+
+  .museum-grid .challenge-title {
+    max-width: none;
+    min-height: calc(1.35em * 2);
+  }
+
   .challenge-motif {
     top: 0.55rem;
     right: 0.55rem;
@@ -1586,6 +1603,18 @@ button:disabled,
   .sigil-spin,
   .sigil-spin-reverse {
     animation: none;
+  }
+}
+
+@media (max-width: 389px) {
+  .museum-grid .challenge-title {
+    font-size: 0.66rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .museum-grid .challenge-title {
+    font-size: 0.62rem;
   }
 }
 
