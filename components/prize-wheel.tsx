@@ -105,18 +105,21 @@ export function PrizeWheel() {
   const [spinning, setSpinning] = useState(false)
   const [won, setWon] = useState<number | null>(null)
   const [error, setError] = useState("")
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {
     if (!open) return
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    const tick = () => setNow(Date.now())
+    tick()
+    const timer = window.setInterval(tick, 30_000)
     return () => window.clearInterval(timer)
   }, [open])
 
-  const wait = account?.nextSpinAt ? delayLabel(account.nextSpinAt, now) : null
+  const wait = account?.nextSpinAt && now != null ? delayLabel(account.nextSpinAt, now) : null
   const locked = Boolean(account && (!account.hasDonated || wait))
 
   function openWheel() {
+    setNow(Date.now())
     setOpen(true)
     setWon(null)
     setError("")
@@ -185,7 +188,10 @@ export function PrizeWheel() {
   return (
     <>
       <button type="button" className="wheel-fab" aria-label="Ouvrir la roue" onClick={openWheel}>
-        <WheelButtonIcon />
+        <span className="wheel-fab-plate">
+          <WheelButtonIcon />
+        </span>
+        <span className="wheel-fab-label">Tourner</span>
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
