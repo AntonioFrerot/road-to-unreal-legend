@@ -804,8 +804,8 @@ button:disabled,
   aspect-ratio: 2.7 / 1;
   object-fit: cover;
   object-position: center 34%;
-  transform: scale(1.06);
-  filter: blur(4px);
+  transform: scale(1.04);
+  filter: blur(2px);
 }
 
 .infinity-logo {
@@ -877,6 +877,14 @@ button:disabled,
   text-shadow:
     0 0 14px rgba(8, 8, 15, 0.95),
     0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+@media (min-width: 721px) {
+  .infinity-scene {
+    width: calc(100% + 400px);
+    max-width: none;
+    margin-left: -200px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1188,6 +1196,15 @@ button:disabled,
   width: 2.7rem;
   height: 2.7rem;
   opacity: 0.9;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.challenge-motif-xl {
+  width: 5.4rem;
+  height: 5.4rem;
+  top: 0.35rem;
+  right: 0.35rem;
 }
 
 .challenge-rare .challenge-motif {
@@ -1426,6 +1443,13 @@ button:disabled,
   height: 1.4rem;
 }
 
+.event-card .challenge-motif-xl {
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
 .event-card .challenge-price {
   font-size: 1.35rem;
 }
@@ -1619,6 +1643,13 @@ button:disabled,
     right: 0.55rem;
     width: 1.7rem;
     height: 1.7rem;
+  }
+
+  .challenge-motif-xl {
+    top: 0.2rem;
+    right: 0.2rem;
+    width: 3.4rem;
+    height: 3.4rem;
   }
 
   .challenge-buy {
@@ -1889,6 +1920,13 @@ button:disabled,
   right: 0.3rem;
   width: 1.05rem;
   height: 1.05rem;
+}
+
+.challenge-picker .challenge-motif-xl {
+  top: 0.1rem;
+  right: 0.1rem;
+  width: 2.1rem;
+  height: 2.1rem;
 }
 
 .challenge-picker .challenge-price {

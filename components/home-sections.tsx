@@ -74,7 +74,7 @@ export function Concept() {
             src="/infinity-scene.jpg"
             alt="Symbole infini au-dessus d’un paysage"
             className="infinity-scene"
-            style={{ display: "block", width: "100%", objectFit: "cover", transform: "scale(1.06)", filter: "blur(4px)" }}
+            style={{ display: "block", objectFit: "cover", transform: "scale(1.04)", filter: "blur(2px)" }}
           />
           <img
             src="/infinite-logo.png"
@@ -179,7 +179,7 @@ export function PodiumPreview({
   ready: boolean
 }) {
   return (
-    <section className="pt-10 pb-2 md:pt-14 md:pb-4">
+    <section className="pt-10 pb-8 md:pt-14 md:pb-12">
       <Container>
         <Reveal>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -201,7 +201,7 @@ export function PodiumPreview({
 
 export function Finale() {
   return (
-    <section className="relative pt-8 pb-24 md:pt-10 md:pb-32">
+    <section className="relative pt-14 pb-10 md:pt-20 md:pb-14">
       <Container>
         <Reveal className="flex flex-col items-center text-center">
           <h2 className="font-display max-w-5xl text-[clamp(3.4rem,8vw,7rem)] leading-[0.84] tracking-[0.03em] [text-shadow:0_0_42px_rgba(139,92,246,0.35)]">

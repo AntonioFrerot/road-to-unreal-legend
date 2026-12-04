@@ -19,6 +19,31 @@ const SHINE: Record<number, number> = {
 type Challenge = (typeof challenges)[number]
 
 function Motif({ look }: { look: Challenge["look"] }) {
+  if (look === "shield") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/arme-seule.png" alt="" aria-hidden="true" />
+  }
+  if (look === "legend") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/legendaires.png" alt="" aria-hidden="true" />
+  }
+  if (look === "chair") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/sans-chaise.png" alt="" aria-hidden="true" />
+  }
+  if (look === "asia") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/asie.png" alt="" aria-hidden="true" />
+  }
+  if (look === "fps") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/30fps.png" alt="" aria-hidden="true" />
+  }
+  if (look === "build") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/sans-construction.png" alt="" aria-hidden="true" />
+  }
+  if (look === "pick") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/pioche.png" alt="" aria-hidden="true" />
+  }
+  if (look === "blind") {
+    return <img className="challenge-motif challenge-motif-xl" src="/icons/yeux-bandes.png" alt="" aria-hidden="true" />
+  }
+
   const common = {
     fill: "none",
     stroke: "currentColor",
@@ -27,29 +52,14 @@ function Motif({ look }: { look: Challenge["look"] }) {
     strokeLinejoin: "round" as const,
   }
   const shape = {
-    asia: (
-      <>
-        <circle {...common} cx="12" cy="12" r="7" />
-        <path {...common} d="M12 5v14M5.5 12h13M7.2 8.6c1.6 1 2.8 1 4.8 0s3.2-1 4.8 0M7.2 15.4c1.6-1 2.8-1 4.8 0s3.2 1 4.8 0" />
-      </>
-    ),
-    chair: <path {...common} d="M8 11V5.2h8V11M6 11h12v2.2H6zM8.2 13.2V19M15.8 13.2V19" />,
-    blind: (
-      <>
-        <path {...common} d="M3.5 12h17" />
-        <circle {...common} cx="12" cy="12" r="3.2" />
-      </>
-    ),
-    fps: <rect {...common} x="4" y="6" width="16" height="12" rx="1.6" />,
-    legend: <path {...common} d="M12 3.2 17.2 10 12 20.8 6.8 10 12 3.2z" />,
-    shield: <path {...common} d="M12 3.2 18.5 6v5.6c0 4.2-2.8 6.6-6.5 8.6-3.7-2-6.5-4.4-6.5-8.6V6L12 3.2z" />,
-    pick: <path {...common} d="M5 8.5 13.5 5l2.2 3.2-4.2 1.6L5 8.5zM10.2 10.4 17.8 20" />,
-    build: (
-      <>
-        <path {...common} d="M4.5 8h15M4.5 12.5h15M4.5 17h15" />
-        <path {...common} d="M7.2 19.4 16.8 4.6" />
-      </>
-    ),
+    asia: null,
+    chair: null,
+    blind: null,
+    fps: null,
+    legend: null,
+    shield: null,
+    pick: null,
+    build: null,
     together: (
       <>
         <circle {...common} cx="8" cy="8.5" r="2" />
