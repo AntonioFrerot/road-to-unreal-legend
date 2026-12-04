@@ -28,7 +28,7 @@ function WheelLabel({ prize, mid }: { prize: number; mid: number }) {
 function WheelButtonIcon() {
   const cx = 40
   const cy = 40
-  const radius = 27
+  const radius = 39
   const slice = 360 / wheelPrizes.length
   return (
     <svg className="wheel-fab-svg" viewBox="0 0 80 80" aria-hidden="true">
@@ -45,19 +45,12 @@ function WheelButtonIcon() {
               key={`${prize}-${index}`}
               d={`M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`}
               fill={wheelColors[index]}
-              stroke="#08080f"
-              strokeWidth="1.1"
+              stroke="rgba(255,255,255,0.35)"
+              strokeWidth="0.8"
             />
           )
         })}
-        <circle cx={cx} cy={cy} r="32.2" fill="none" stroke="#f8fafc" strokeWidth="5.5" />
-        <circle cx={cx} cy={cy} r="29.2" fill="none" stroke="#312e81" strokeWidth="1.4" />
-        {Array.from({ length: 12 }, (_, index) => {
-          const angle = ((index * 30 - 90) * Math.PI) / 180
-          return <circle key={index} cx={cx + Math.cos(angle) * 32.2} cy={cy + Math.sin(angle) * 32.2} r="1.7" fill="#08080f" />
-        })}
-        <circle cx={cx} cy={cy} r="8.2" fill="#f8fafc" />
-        <circle cx={cx} cy={cy} r="3.6" fill="#08080f" />
+        <circle cx={cx} cy={cy} r="8" fill="#ffffff" />
       </g>
     </svg>
   )
@@ -180,11 +173,11 @@ export function PrizeWheel() {
           display: grid !important;
           width: 5.5rem !important;
           height: 5.5rem !important;
-          padding: 0.42rem !important;
-          border: 3px solid #ffffff !important;
+          padding: 0 !important;
+          border: 2px solid rgba(255, 255, 255, 0.85) !important;
           border-radius: 999px !important;
           background: #08080f !important;
-          box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(139, 92, 246, 0.55) !important;
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45) !important;
         }
         .wheel-fab:hover {
           transform: scale(1.06) !important;
