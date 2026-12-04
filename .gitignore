@@ -37,6 +37,10 @@ yarn-error.log*
 # registre des dons réels
 /data/donations.json
 /data/starea-history.json
+/data/accounts.json
+/data/purchases.json
+/data/credited-donations.json
+/data/avatars/
 /data/*.tmp
 
 # vercel

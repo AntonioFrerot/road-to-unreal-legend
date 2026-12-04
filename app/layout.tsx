@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Big_Shoulders, Outfit } from "next/font/google"
+import { AccountProvider } from "@/components/account-provider"
 import { CosmicBackground } from "@/components/background"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -50,11 +51,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Aller au contenu
         </a>
         <CosmicBackground />
-        <SiteHeader />
-        <main id="contenu" className="relative z-10 flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+        <AccountProvider>
+          <SiteHeader />
+          <main id="contenu" className="relative z-10 flex-1">
+            {children}
+          </main>
+          <SiteFooter />
+        </AccountProvider>
       </body>
     </html>
   )

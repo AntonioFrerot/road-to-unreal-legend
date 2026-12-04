@@ -125,17 +125,6 @@ body {
   filter: blur(14px) saturate(1.12);
 }
 
-.donate-swap {
-  display: inline-grid;
-  justify-items: center;
-  vertical-align: baseline;
-}
-
-.donate-swap > span {
-  grid-area: 1 / 1;
-  white-space: nowrap;
-}
-
 .starfield {
   background-image:
     radial-gradient(1.2px 1.2px at 12% 18%, rgba(255, 255, 255, 0.75) 50%, transparent 52%),
@@ -436,6 +425,91 @@ body {
   border-color: rgba(255, 255, 255, 0.14);
 }
 
+.header-balance {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 2rem;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.55rem;
+  background: rgba(8, 8, 15, 0.72);
+  padding: 0 0.7rem;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.78rem;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.header-balance strong {
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.header-recharge,
+.header-profile {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 2rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.header-recharge svg,
+.header-profile svg,
+.header-account svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.header-recharge {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b47bff 0%, #7c3aed 100%);
+  color: #ffffff;
+}
+
+.header-recharge:hover {
+  filter: brightness(1.08);
+}
+
+.header-profile {
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  padding-inline: 0.15rem;
+}
+
+.header-profile:hover {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+.header-account {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0 0.7rem;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.header-account:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
 .btn[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.48;
@@ -474,6 +548,66 @@ body {
   background: rgba(139, 92, 246, 0.2);
   box-shadow: 0 0 24px rgba(139, 92, 246, 0.25);
 }
+}
+
+@media (max-width: 1023px) {
+  .header-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.6rem;
+  }
+
+  .header-logo {
+    grid-column: 1;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .header-session {
+    grid-column: 2;
+    justify-self: center;
+  }
+
+  .header-end {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .header-profile.header-profile-bar {
+    display: none;
+  }
+
+  .header-bar {
+    padding-inline: 0.75rem;
+  }
+
+  .header-kicker {
+    font-size: 0.5rem;
+    letter-spacing: 0.16em;
+  }
+
+  .header-word {
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+  }
+
+  .header-session {
+    gap: 0.3rem;
+  }
+
+  .header-balance,
+  .header-recharge {
+    height: 1.85rem;
+    padding-inline: 0.45rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .header-end {
+    display: none;
+  }
 }
 
 .hud-corner {
@@ -666,7 +800,7 @@ body {
 
 .museum {
   display: grid;
-  gap: 3.25rem;
+  gap: 1.5rem;
 }
 
 .museum-grid {
@@ -675,10 +809,11 @@ body {
   gap: 1rem;
 }
 
-.museum-pedestal {
-  display: flex;
-  justify-content: center;
-  padding: 0.5rem 0 1.4rem;
+.museum-featured {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 1rem;
+  align-items: end;
 }
 
 .challenge {
@@ -690,8 +825,14 @@ body {
   --shine: 0.3;
   display: block;
   width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
   color: #ffffff;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
   outline: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -730,22 +871,19 @@ body {
   padding: 1.2rem 1.2rem 1.25rem;
 }
 
-.challenge-center {
-  width: min(100%, 28rem);
-}
-
+.challenge-center,
 .challenge-rare {
-  width: min(100%, 34rem);
+  width: 100%;
 }
 
 .challenge-center .challenge-plate {
-  min-height: 20rem;
-  padding: 1.8rem 1.7rem;
+  min-height: 14rem;
+  padding: 1.25rem 1.2rem 1.3rem;
 }
 
 .challenge-rare .challenge-plate {
-  min-height: 22rem;
-  padding: 2rem 1.8rem;
+  min-height: 20rem;
+  padding: 1.7rem 1.55rem 1.6rem;
 }
 
 .challenge-buy {
@@ -785,7 +923,6 @@ body {
   stroke: none;
 }
 
-.challenge-center .challenge-buy,
 .challenge-rare .challenge-buy {
   top: 1.05rem;
   left: 1.05rem;
@@ -794,7 +931,6 @@ body {
   font-size: 0.78rem;
 }
 
-.challenge-center .challenge-buy svg,
 .challenge-rare .challenge-buy svg {
   width: 1.1rem;
   height: 1.1rem;
@@ -810,7 +946,6 @@ body {
   opacity: 0.9;
 }
 
-.challenge-center .challenge-motif,
 .challenge-rare .challenge-motif {
   width: 3.6rem;
   height: 3.6rem;
@@ -825,9 +960,12 @@ body {
   letter-spacing: 0.03em;
 }
 
-.challenge-center .challenge-price,
+.challenge-center .challenge-price {
+  font-size: clamp(2.1rem, 2.4vw, 2.8rem);
+}
+
 .challenge-rare .challenge-price {
-  font-size: clamp(3rem, 6vw, 4.8rem);
+  font-size: clamp(2.8rem, 3.6vw, 4.2rem);
 }
 
 .challenge-title {
@@ -838,10 +976,14 @@ body {
   line-height: 1.35;
 }
 
-.challenge-center .challenge-title,
+.challenge-center .challenge-title {
+  max-width: 18ch;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+}
+
 .challenge-rare .challenge-title {
   max-width: 16ch;
-  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
 }
 
 .challenge-foil,
@@ -881,62 +1023,52 @@ body {
 
 .challenge-asia {
   color: #d7f4ff;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.35), transparent 42%),
-    linear-gradient(165deg, #12384a, #08141c 70%);
+  background: linear-gradient(165deg, #0e6e86, #071820 72%);
   box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-chair {
   color: #e7dcff;
-  background: linear-gradient(165deg, #2c2458, #100e18 72%);
+  background: linear-gradient(165deg, #4c3a92, #140f24 72%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-blind {
-  color: #f2f2f4;
-  background: linear-gradient(180deg, #12121a, #07070c);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 34px rgba(0, 0, 0, 0.42);
+  color: #ffd6ea;
+  background: linear-gradient(165deg, #7a2458, #1a0814 74%);
+  box-shadow: inset 0 1px 0 rgba(255, 196, 224, 0.35), 0 18px 34px rgba(0, 0, 0, 0.42);
 }
 
 .challenge-fps {
-  color: #d5f3ff;
-  background:
-    repeating-linear-gradient(180deg, rgba(56, 189, 248, 0.09) 0 1px, transparent 1px 8px),
-    linear-gradient(165deg, #143246, #090f1c);
-  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.35), 0 18px 34px rgba(0, 0, 0, 0.38);
+  color: #d9ffe8;
+  background: linear-gradient(165deg, #147a52, #071610 72%);
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.35), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-legend {
-  color: #ffe7b0;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(255, 214, 120, 0.28), transparent 40%),
-    linear-gradient(165deg, #3a2c16, #140f22 68%);
+  color: #ffe7a8;
+  background: linear-gradient(165deg, #8a6412, #1c1406 72%);
   box-shadow: inset 0 1px 0 rgba(255, 228, 170, 0.45), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-shield {
-  color: #e7eef8;
-  background: linear-gradient(165deg, #2a384c, #101722 72%);
-  box-shadow: inset 0 1px 0 rgba(214, 222, 235, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
+  color: #dbe4ff;
+  background: linear-gradient(165deg, #2a3ea8, #0c1230 72%);
+  box-shadow: inset 0 1px 0 rgba(196, 210, 255, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-pick {
-  color: #ffd7b0;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(232, 146, 74, 0.28), transparent 40%),
-    linear-gradient(165deg, #3a2618, #120e14 72%);
+  color: #ffd0b8;
+  background: linear-gradient(165deg, #b84a18, #1c0c08 72%);
   box-shadow: inset 0 1px 0 rgba(255, 196, 140, 0.4), 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
 .challenge-together {
   color: #ffffff;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.32), transparent 36%),
-    linear-gradient(165deg, #c4b5fd 0%, #7c3aed 46%, #2e1065 100%);
+  background: linear-gradient(165deg, #ffd0e6 0%, #e11d6a 46%, #4a0430 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 24px 50px rgba(76, 29, 149, 0.4);
+    0 24px 50px rgba(225, 29, 106, 0.28);
 }
 
 .challenge-lobby {
@@ -969,17 +1101,6 @@ body {
   border-radius: 1.5rem;
   background: rgba(8, 8, 15, 0.9);
   padding: 1.4rem 1.2rem;
-}
-
-.donate-trigger {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
 }
 
 .donate-notice {
@@ -1042,6 +1163,84 @@ body {
   .channel-card {
     padding: 1rem 0.7rem;
     gap: 0.55rem;
+  }
+
+  .museum {
+    gap: 1rem;
+  }
+
+  .museum-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  .museum-featured {
+    grid-template-columns: 1fr;
+  }
+
+  .challenge-plate {
+    min-height: 11.5rem;
+    padding: 0.85rem 0.7rem 0.9rem;
+  }
+
+  .challenge-price {
+    font-size: 1.65rem;
+  }
+
+  .challenge-title {
+    font-size: 0.78rem;
+  }
+
+  .challenge-motif {
+    top: 0.55rem;
+    right: 0.55rem;
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .challenge-buy {
+    top: 0.5rem;
+    left: 0.5rem;
+    gap: 0.25rem;
+    padding: 0.22rem 0.4rem 0.22rem 0.32rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .challenge-buy svg {
+    width: 0.72rem;
+    height: 0.72rem;
+  }
+
+  .museum-featured {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .challenge-center .challenge-plate {
+    min-height: 13rem;
+    padding: 1.05rem 1rem 1.1rem;
+  }
+
+  .challenge-rare .challenge-plate {
+    min-height: 17.5rem;
+    padding: 1.25rem 1rem 1.3rem;
+  }
+
+  .challenge-center .challenge-price {
+    font-size: 2.15rem;
+  }
+
+  .challenge-rare .challenge-price {
+    font-size: 2.9rem;
+  }
+
+  .challenge-center .challenge-title {
+    font-size: 1.02rem;
+  }
+
+  .challenge-rare .challenge-title {
+    font-size: 1.25rem;
   }
 
   .orb {

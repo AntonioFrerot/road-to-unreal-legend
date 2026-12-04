@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { connection } from "next/server"
 import { sanitizeDisplayName } from "@/lib/text"
 
 export type StareaDonation = {
@@ -14,7 +15,8 @@ const filePath = path.join(process.cwd(), "data", "starea-history.json")
 const tempPath = path.join(process.cwd(), "data", "starea-history.json.tmp")
 const memory = new Map<string, StareaDonation>()
 
-function widgetKey() {
+async function widgetKey() {
+  await connection()
   return process.env.STAREA_WIDGET_KEY?.trim() || ""
 }
 
@@ -79,8 +81,17 @@ async function writeHistory(donations: StareaDonation[]) {
   await rename(tempPath, filePath)
 }
 
+function cookieHeader(headers: Headers) {
+  const listed = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : []
+  const parts = listed.length > 0 ? listed : [headers.get("set-cookie") ?? ""]
+  return parts
+    .map((part) => part.split(";")[0]?.trim())
+    .filter((part) => part?.includes("="))
+    .join("; ")
+}
+
 async function fetchTick(): Promise<unknown> {
-  const key = widgetKey()
+  const key = await widgetKey()
   if (!key) return null
   const pageUrl = new URL("https://starea.app/bigevent/")
   pageUrl.searchParams.set("key", key)
@@ -88,11 +99,7 @@ async function fetchTick(): Promise<unknown> {
   if (!page.ok) return null
   const html = await page.text()
   const csrf = html.match(/"csrf":"([a-f0-9]+)"/)?.[1] ?? ""
-  const cookie = (page.headers.get("set-cookie") ?? "")
-    .split(",")
-    .map((part) => part.split(";")[0]?.trim())
-    .filter((part) => part?.includes("="))
-    .join("; ")
+  const cookie = cookieHeader(page.headers)
   const url = new URL("https://starea.app/bigevent/index.php")
   url.searchParams.set("key", key)
   url.searchParams.set("action", "tick")

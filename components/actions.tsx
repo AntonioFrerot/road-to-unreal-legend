@@ -1,14 +1,13 @@
+import Link from "next/link"
 import { useId } from "react"
 import { twitchChannels } from "@/config/links"
-import { DonateGate } from "@/components/donate-gate"
-import { DonateWord } from "@/components/donate-word"
 import { TwitchGlyph } from "@/components/icons"
 
 export function DonateButton() {
   const glowId = useId().replace(/:/g, "")
 
   return (
-    <DonateGate className="btn btn-donate" ariaLabel="Faire un don">
+    <Link href="/dons" className="btn btn-donate" aria-label="Voir les cartes">
       <svg className="btn-donate-led" viewBox="0 0 200 52" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id={glowId} x1="0" y1="0" x2="0" y2="1">
@@ -27,8 +26,8 @@ export function DonateButton() {
         />
       </svg>
       <span className="btn-donate-sheen" aria-hidden="true" />
-      <DonateWord />
-    </DonateGate>
+      Voir les cartes
+    </Link>
   )
 }
 

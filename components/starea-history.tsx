@@ -1,59 +1,71 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { challengeForAmount } from "@/config/challenges"
 import { formatEuro } from "@/lib/text"
 
-type StareaDonation = {
+type Purchase = {
   id: string
-  name: string
-  amountCents: number
-  message: string | null
-  createdAt: string
+  accountId: string
+  pseudo: string
+  title: string
+  cents: number
+  hasAvatar: boolean
 }
 
-export function StareaHistory({ initial }: { initial: StareaDonation[] }) {
-  const [donations, setDonations] = useState(initial)
+export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
+  const [purchases, setPurchases] = useState(initial)
 
   useEffect(() => {
     let stopped = false
     const load = async () => {
       try {
-        const response = await fetch("/api/starea", { cache: "no-store" })
+        const response = await fetch("/api/purchases", { cache: "no-store" })
         if (!response.ok) return
-        const payload = (await response.json()) as { donations?: StareaDonation[] }
-        if (!stopped && Array.isArray(payload.donations)) setDonations(payload.donations)
+        const payload = (await response.json()) as { purchases?: Purchase[] }
+        if (!stopped && Array.isArray(payload.purchases)) setPurchases(payload.purchases)
       } catch {
         // Le prochain passage réessaiera.
       }
     }
+    void load()
     const timer = window.setInterval(load, 12_000)
+    const onPurchase = () => void load()
+    window.addEventListener("rtul-purchases", onPurchase)
     return () => {
       stopped = true
       window.clearInterval(timer)
+      window.removeEventListener("rtul-purchases", onPurchase)
     }
   }, [])
 
   return (
     <section className="starea-history" aria-live="polite">
-      <h2 className="font-display text-3xl tracking-[0.04em]">Historique des dons</h2>
-      {donations.length === 0 ? (
-        <p className="mt-4 text-white/60">Aucun don pour le moment.</p>
+      <h2 className="font-display text-3xl tracking-[0.04em]">Historique</h2>
+      {purchases.length === 0 ? (
+        <p className="mt-4 text-white/60">Aucune carte achetée pour le moment.</p>
       ) : (
         <ol className="mt-4 divide-y divide-white/10">
-          {donations.map((donation) => {
-            const challenge = challengeForAmount(donation.amountCents)
-            return (
-              <li key={donation.id} className="flex items-baseline justify-between gap-4 py-4">
+          {purchases.map((purchase) => (
+            <li key={purchase.id} className="flex items-center justify-between gap-4 py-4">
+              <span className="flex min-w-0 items-center gap-3">
+                {purchase.hasAvatar ? (
+                  <img
+                    src={`/api/avatars/${purchase.accountId}`}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
+                    {purchase.pseudo.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
                 <span className="min-w-0">
-                  <span className="block truncate text-lg">{donation.name}</span>
-                  {challenge ? <span className="mt-1 block text-sm text-white/70">{challenge.title}</span> : null}
-                  {donation.message ? <span className="mt-1 block text-sm text-white/55">{donation.message}</span> : null}
+                  <span className="block truncate text-lg">{purchase.pseudo} a acheté {purchase.title}</span>
                 </span>
-                <span className="font-display shrink-0 text-2xl text-electric">{formatEuro(donation.amountCents)}</span>
-              </li>
-            )
-          })}
+              </span>
+              <span className="font-display shrink-0 text-2xl text-electric">{formatEuro(purchase.cents)}</span>
+            </li>
+          ))}
         </ol>
       )}
     </section>

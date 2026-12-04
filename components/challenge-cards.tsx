@@ -1,20 +1,16 @@
 "use client"
 
 import { useRef, type PointerEvent } from "react"
+import { useAccount } from "@/components/account-provider"
 import { challenges } from "@/config/challenges"
 import { formatEuro } from "@/lib/text"
 
-const PAY_URL = "https://starea.app/antonio"
-
 const SHINE: Record<number, number> = {
-  99: 0.16,
-  199: 0.24,
-  299: 0.32,
-  399: 0.4,
-  499: 0.55,
-  599: 0.64,
-  699: 0.72,
-  799: 0.82,
+  99: 0.18,
+  199: 0.34,
+  299: 0.5,
+  399: 0.66,
+  499: 0.82,
   999: 1,
 }
 
@@ -42,12 +38,7 @@ function Motif({ look }: { look: Challenge["look"] }) {
         <circle {...common} cx="12" cy="12" r="3.2" />
       </>
     ),
-    fps: (
-      <>
-        <rect {...common} x="4" y="6" width="16" height="12" rx="1.6" />
-        <path {...common} d="M4 10h16M9 6v12M15 6v12" />
-      </>
-    ),
+    fps: <rect {...common} x="4" y="6" width="16" height="12" rx="1.6" />,
     legend: <path {...common} d="M12 3.2 17.2 10 12 20.8 6.8 10 12 3.2z" />,
     shield: <path {...common} d="M12 3.2 18.5 6v5.6c0 4.2-2.8 6.6-6.5 8.6-3.7-2-6.5-4.4-6.5-8.6V6L12 3.2z" />,
     pick: <path {...common} d="M5 8.5 13.5 5l2.2 3.2-4.2 1.6L5 8.5zM10.2 10.4 17.8 20" />,
@@ -74,10 +65,17 @@ function Motif({ look }: { look: Challenge["look"] }) {
   )
 }
 
-function ChallengeCard({ challenge, size }: { challenge: Challenge; size: "gallery" | "center" | "rare" }) {
-  const card = useRef<HTMLAnchorElement>(null)
+function ChallengeCard({
+  challenge,
+  size,
+}: {
+  challenge: Challenge
+  size: "gallery" | "center" | "rare"
+}) {
+  const { openPurchase } = useAccount()
+  const card = useRef<HTMLButtonElement>(null)
 
-  function tilt(event: PointerEvent<HTMLAnchorElement>) {
+  function tilt(event: PointerEvent<HTMLButtonElement>) {
     const node = card.current
     if (!node) return
     const box = node.getBoundingClientRect()
@@ -100,14 +98,13 @@ function ChallengeCard({ challenge, size }: { challenge: Challenge; size: "galle
   }
 
   return (
-    <a
+    <button
       ref={card}
-      href={PAY_URL}
-      target="_blank"
-      rel="noopener noreferrer"
+      type="button"
       className={`challenge challenge-${size}`}
       style={{ ["--shine" as string]: SHINE[challenge.cents] }}
       aria-label={`${formatEuro(challenge.cents)}. ${challenge.title}`}
+      onClick={() => openPurchase({ title: challenge.title, cents: challenge.cents })}
       onPointerMove={tilt}
       onPointerLeave={rest}
     >
@@ -128,25 +125,25 @@ function ChallengeCard({ challenge, size }: { challenge: Challenge; size: "galle
           <span className="challenge-title">{challenge.title}</span>
         </span>
       </span>
-    </a>
+    </button>
   )
 }
 
 export function ChallengeGallery() {
+  const gallery = challenges.filter((challenge) => challenge.place === "gallery").sort((left, right) => left.cents - right.cents)
+  const center = challenges.find((challenge) => challenge.place === "center")!
+  const rare = challenges.find((challenge) => challenge.place === "rare")!
+
   return (
     <div className="museum">
       <div className="museum-grid">
-        {challenges
-          .filter((challenge) => challenge.place === "gallery")
-          .map((challenge) => (
-            <ChallengeCard key={challenge.title} challenge={challenge} size="gallery" />
-          ))}
+        {gallery.map((challenge) => (
+          <ChallengeCard key={challenge.title} challenge={challenge} size="gallery" />
+        ))}
       </div>
-      <div className="museum-pedestal">
-        <ChallengeCard challenge={challenges.find((challenge) => challenge.place === "center")!} size="center" />
-      </div>
-      <div className="museum-pedestal museum-pedestal-rare">
-        <ChallengeCard challenge={challenges.find((challenge) => challenge.place === "rare")!} size="rare" />
+      <div className="museum-featured">
+        <ChallengeCard challenge={center} size="center" />
+        <ChallengeCard challenge={rare} size="rare" />
       </div>
     </div>
   )

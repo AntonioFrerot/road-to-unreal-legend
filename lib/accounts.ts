@@ -1,0 +1,474 @@
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
+import path from "node:path"
+import { promisify } from "node:util"
+import { challenges } from "@/config/challenges"
+import {
+  deleteAvatarBlob,
+  isStateConflict,
+  readAvatarBlob,
+  readStateBlob,
+  usesRemoteStore,
+  writeAvatarBlob,
+  writeStateBlob,
+} from "@/lib/account-blob"
+import type { PublicAccount } from "@/lib/public-account"
+import { sanitizeDisplayName } from "@/lib/text"
+
+type Purchase = {
+  id: string
+  accountId: string
+  pseudo: string
+  title: string
+  cents: number
+  createdAt: string
+}
+
+const purchasePath = path.join(process.cwd(), "data", "purchases.json")
+const purchaseTempPath = path.join(process.cwd(), "data", "purchases.json.tmp")
+
+async function readPurchases(): Promise<Purchase[]> {
+  try {
+    const raw = JSON.parse(await readFile(purchasePath, "utf8")) as unknown
+    if (!Array.isArray(raw)) return []
+    return raw.filter((value): value is Purchase => {
+      if (!value || typeof value !== "object") return false
+      const purchase = value as Purchase
+      return typeof purchase.id === "string" && typeof purchase.title === "string" && typeof purchase.cents === "number"
+    })
+  } catch {
+    return []
+  }
+}
+
+async function writePurchases(purchases: Purchase[]) {
+  await mkdir(path.dirname(purchasePath), { recursive: true })
+  await writeFile(purchaseTempPath, `${JSON.stringify(purchases, null, 2)}\n`, "utf8")
+  await unlink(purchasePath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
+  })
+  await rename(purchaseTempPath, purchasePath)
+}
+
+export type { PublicAccount }
+
+const scryptAsync = promisify(scrypt)
+const filePath = path.join(process.cwd(), "data", "accounts.json")
+const tempPath = path.join(process.cwd(), "data", "accounts.json.tmp")
+const creditPath = path.join(process.cwd(), "data", "credited-donations.json")
+const creditTempPath = path.join(process.cwd(), "data", "credited-donations.json.tmp")
+const avatarDir = path.join(process.cwd(), "data", "avatars")
+
+type StoredAccount = {
+  id: string
+  pseudo: string
+  passwordHash: string
+  sessionToken: string
+  createdAt: string
+  balanceCents: number
+  email?: string
+  avatarExt?: string
+}
+
+export type PublicPurchase = Purchase & { hasAvatar: boolean }
+
+let queue: Promise<void> = Promise.resolve()
+
+function exclusive<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task)
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
+function samePseudo(left: string, right: string) {
+  return left.localeCompare(right, "fr", { sensitivity: "base" }) === 0
+}
+
+function acceptedPseudo(value: unknown) {
+  const pseudo = sanitizeDisplayName(value)
+  if (!pseudo || samePseudo(pseudo, "Anonyme")) return null
+  return pseudo
+}
+
+async function readAccounts(): Promise<StoredAccount[]> {
+  try {
+    const raw = JSON.parse(await readFile(filePath, "utf8")) as unknown
+    if (!Array.isArray(raw)) return []
+    return raw.filter(isAccount).map((account) => ({ ...account, balanceCents: account.balanceCents || 0 }))
+  } catch {
+    return []
+  }
+}
+
+function isAccount(value: unknown): value is StoredAccount {
+  if (!value || typeof value !== "object") return false
+  const account = value as StoredAccount
+  return (
+    typeof account.id === "string" &&
+    typeof account.pseudo === "string" &&
+    typeof account.passwordHash === "string" &&
+    typeof account.sessionToken === "string"
+  )
+}
+
+async function writeAccounts(accounts: StoredAccount[]) {
+  await mkdir(path.dirname(filePath), { recursive: true })
+  await writeFile(tempPath, `${JSON.stringify(accounts, null, 2)}\n`, "utf8")
+  await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
+  })
+  await rename(tempPath, filePath)
+}
+
+async function readCredited(): Promise<Set<string>> {
+  try {
+    const raw = JSON.parse(await readFile(creditPath, "utf8")) as unknown
+    if (!Array.isArray(raw)) return new Set()
+    return new Set(raw.filter((item) => typeof item === "string"))
+  } catch {
+    return new Set()
+  }
+}
+
+async function writeCredited(ids: string[]) {
+  await mkdir(path.dirname(creditPath), { recursive: true })
+  await writeFile(creditTempPath, `${JSON.stringify(ids, null, 2)}\n`, "utf8")
+  await unlink(creditPath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error
+  })
+  await rename(creditTempPath, creditPath)
+}
+
+type State = {
+  accounts: StoredAccount[]
+  purchases: Purchase[]
+  credited: string[]
+}
+
+function emptyState(): State {
+  return { accounts: [], purchases: [], credited: [] }
+}
+
+function normalizeState(value: Partial<State> | null): State {
+  const accounts = Array.isArray(value?.accounts) ? value.accounts.filter(isAccount) : []
+  const purchases = Array.isArray(value?.purchases)
+    ? value.purchases.filter((item): item is Purchase => {
+        if (!item || typeof item !== "object") return false
+        const purchase = item as Purchase
+        return typeof purchase.id === "string" && typeof purchase.title === "string" && typeof purchase.cents === "number"
+      })
+    : []
+  const credited = Array.isArray(value?.credited) ? value.credited.filter((item) => typeof item === "string") : []
+  return {
+    accounts: accounts.map((account) => ({ ...account, balanceCents: account.balanceCents || 0 })),
+    purchases,
+    credited,
+  }
+}
+
+async function load() {
+  if (await usesRemoteStore()) {
+    const blob = await readStateBlob()
+    if (!blob.raw) return { state: emptyState(), etag: null, remote: true }
+    try {
+      return { state: normalizeState(JSON.parse(blob.raw) as Partial<State>), etag: blob.etag, remote: true }
+    } catch {
+      return { state: emptyState(), etag: blob.etag, remote: true }
+    }
+  }
+  return {
+    state: normalizeState({
+      accounts: await readAccounts(),
+      purchases: await readPurchases(),
+      credited: [...(await readCredited())],
+    }),
+    etag: null,
+    remote: false,
+  }
+}
+
+async function save(loaded: { etag: string | null; remote: boolean }, state: State) {
+  if (!loaded.remote) {
+    await writeAccounts(state.accounts)
+    await writePurchases(state.purchases)
+    await writeCredited(state.credited)
+    return
+  }
+  await writeStateBlob(JSON.stringify(state), loaded.etag)
+}
+
+async function update<T>(change: (state: State) => Promise<T> | T) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const loaded = await load()
+    const draft = structuredClone(loaded.state)
+    const before = JSON.stringify(draft)
+    const result = await change(draft)
+    if (JSON.stringify(draft) === before) return result
+    try {
+      await save(loaded, draft)
+      return result
+    } catch (error) {
+      if (attempt === 4 || !isStateConflict(error)) throw error
+    }
+  }
+  throw new Error("Le compte n’a pas pu être enregistré.")
+}
+
+function present(account: StoredAccount): PublicAccount {
+  return {
+    id: account.id,
+    pseudo: account.pseudo,
+    email: account.email ?? null,
+    balanceCents: account.balanceCents || 0,
+    hasAvatar: Boolean(account.avatarExt),
+  }
+}
+
+function normalizeEmail(value: unknown) {
+  if (typeof value !== "string") return null
+  const email = value.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return null
+  return email
+}
+
+async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex")
+  const hash = (await scryptAsync(password, salt, 32)) as Buffer
+  return `scrypt$${salt}$${hash.toString("hex")}`
+}
+
+export async function verifyPassword(password: string, stored: string) {
+  const [scheme, salt, encoded] = stored.split("$")
+  if (scheme !== "scrypt" || !salt || !encoded) return false
+  const hash = (await scryptAsync(password, salt, 32)) as Buffer
+  const expected = Buffer.from(encoded, "hex")
+  if (expected.length !== hash.length) return false
+  return timingSafeEqual(expected, hash)
+}
+
+export function normalizePassword(value: unknown) {
+  if (typeof value !== "string") return null
+  if (value.length < 8 || value.length > 72) return null
+  return value
+}
+
+export async function createAccount(input: { pseudo: unknown; password: unknown }) {
+  const pseudo = acceptedPseudo(input.pseudo)
+  const password = normalizePassword(input.password)
+  if (!pseudo) return { ok: false as const, error: "Choisissez un pseudo de 2 à 24 caractères, sans lien ni arobase." }
+  if (!password) return { ok: false as const, error: "Le mot de passe doit contenir au moins 8 caractères." }
+
+  return exclusive(() =>
+    update(async (state) => {
+      if (state.accounts.some((account) => samePseudo(account.pseudo, pseudo))) {
+        return { ok: false as const, error: "Ce pseudo est déjà utilisé. Choisissez-en un autre, sinon le don créditerait le mauvais compte." }
+      }
+      const account: StoredAccount = {
+        id: randomBytes(16).toString("hex"),
+        pseudo,
+        passwordHash: await hashPassword(password),
+        sessionToken: randomBytes(32).toString("hex"),
+        createdAt: new Date().toISOString(),
+        balanceCents: 0,
+      }
+      state.accounts.push(account)
+      return { ok: true as const, account: present(account), sessionToken: account.sessionToken }
+    }),
+  )
+}
+
+export async function loginAccount(input: { pseudo: unknown; password: unknown }) {
+  const pseudo = acceptedPseudo(input.pseudo)
+  const password = typeof input.password === "string" ? input.password : ""
+  if (!pseudo || !password) return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
+  const { state } = await load()
+  const account = state.accounts.find((item) => samePseudo(item.pseudo, pseudo))
+  if (!account || !(await verifyPassword(password, account.passwordHash))) {
+    return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
+  }
+  return { ok: true as const, account: present(account), sessionToken: account.sessionToken }
+}
+
+export async function accountFromSession(token: string | undefined): Promise<PublicAccount | null> {
+  if (!token || token.length < 32) return null
+  const { state } = await load()
+  const account = state.accounts.find((item) => item.sessionToken === token)
+  return account ? present(account) : null
+}
+
+export async function updatePseudo(token: string | undefined, value: unknown) {
+  const pseudo = acceptedPseudo(value)
+  if (!pseudo) return { ok: false as const, error: "Choisissez un pseudo de 2 à 24 caractères, sans lien ni arobase." }
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous pour modifier votre profil." }
+      if (state.accounts.some((item) => item.id !== account.id && samePseudo(item.pseudo, pseudo))) {
+        return { ok: false as const, error: "Ce pseudo est déjà utilisé. Choisissez-en un autre, sinon le don créditerait le mauvais compte." }
+      }
+      account.pseudo = pseudo
+      for (const purchase of state.purchases) {
+        if (purchase.accountId === account.id) purchase.pseudo = pseudo
+      }
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
+export async function updateEmail(token: string | undefined, value: unknown) {
+  const email = normalizeEmail(value)
+  if (!email) return { ok: false as const, error: "Indiquez une adresse e-mail valide." }
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous pour modifier votre profil." }
+      if (state.accounts.some((item) => item.id !== account.id && item.email === email)) {
+        return { ok: false as const, error: "Cette adresse e-mail est déjà utilisée." }
+      }
+      account.email = email
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
+export async function updatePassword(token: string | undefined, current: unknown, next: unknown) {
+  const password = normalizePassword(next)
+  if (typeof current !== "string" || !current) return { ok: false as const, error: "Le mot de passe actuel est incorrect." }
+  if (!password) return { ok: false as const, error: "Le nouveau mot de passe doit contenir au moins 8 caractères." }
+  return exclusive(() =>
+    update(async (state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account || !(await verifyPassword(current, account.passwordHash))) {
+        return { ok: false as const, error: "Le mot de passe actuel est incorrect." }
+      }
+      account.passwordHash = await hashPassword(password)
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
+const avatarTypes: Record<string, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+}
+
+export function avatarExtension(bytes: Buffer) {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg"
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "png"
+  if (bytes.length >= 6 && bytes.subarray(0, 3).toString() === "GIF") return "gif"
+  if (bytes.length >= 12 && bytes.subarray(0, 4).toString() === "RIFF" && bytes.subarray(8, 12).toString() === "WEBP") return "webp"
+  return null
+}
+
+export async function saveAvatar(token: string | undefined, bytes: Buffer) {
+  if (bytes.length < 16 || bytes.length > 1_500_000) {
+    return { ok: false as const, error: "Choisissez une image de moins de 1,5 Mo." }
+  }
+  const ext = avatarExtension(bytes)
+  if (!ext) return { ok: false as const, error: "Utilisez une image JPG, PNG, WEBP ou GIF." }
+  const current = await accountFromSession(token)
+  if (!current) return { ok: false as const, error: "Connectez-vous pour modifier votre photo." }
+  if (await usesRemoteStore()) {
+    await writeAvatarBlob(current.id, ext, bytes, avatarTypes[ext])
+    for (const other of Object.keys(avatarTypes)) {
+      if (other !== ext) await deleteAvatarBlob(current.id, other).catch(() => undefined)
+    }
+  } else {
+    await mkdir(avatarDir, { recursive: true })
+    await writeFile(path.join(avatarDir, `${current.id}.${ext}`), bytes)
+    for (const other of Object.keys(avatarTypes)) {
+      if (other !== ext) await unlink(path.join(avatarDir, `${current.id}.${other}`)).catch(() => undefined)
+    }
+  }
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous pour modifier votre photo." }
+      account.avatarExt = ext
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
+export async function avatarFile(id: string) {
+  if (!/^[a-f0-9]{32}$/.test(id)) return null
+  const { state } = await load()
+  const account = state.accounts.find((item) => item.id === id && item.avatarExt)
+  if (!account?.avatarExt || !avatarTypes[account.avatarExt]) return null
+  if (await usesRemoteStore()) {
+    const bytes = await readAvatarBlob(account.id, account.avatarExt)
+    return bytes ? { bytes, type: avatarTypes[account.avatarExt] } : null
+  }
+  try {
+    const bytes = await readFile(path.join(avatarDir, `${account.id}.${account.avatarExt}`))
+    return { bytes, type: avatarTypes[account.avatarExt] }
+  } catch {
+    return null
+  }
+}
+
+export async function creditDonations(donations: { id: string; name: string; amountCents: number }[]) {
+  return exclusive(() =>
+    update((state) => {
+      const credited = new Set(state.credited)
+      for (const donation of donations) {
+        if (credited.has(donation.id) || donation.amountCents <= 0) continue
+        if (samePseudo(donation.name, "Anonyme")) {
+          credited.add(donation.id)
+          continue
+        }
+        const account = state.accounts.find((item) => samePseudo(item.pseudo, donation.name))
+        if (!account) continue
+        account.balanceCents += donation.amountCents
+        credited.add(donation.id)
+      }
+      state.credited = [...credited]
+    }),
+  )
+}
+
+export async function buyCard(token: string | undefined, title: string) {
+  const challenge = challenges.find((item) => item.title === title)
+  if (!challenge) return { ok: false as const, error: "Cette carte n’existe pas." }
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account) return { ok: false as const, error: "Connectez-vous pour acheter une carte." }
+      if (account.balanceCents < challenge.cents) {
+        return { ok: false as const, error: "Solde insuffisant. Rechargez votre compte pour acheter cette carte." }
+      }
+      account.balanceCents -= challenge.cents
+      state.purchases.unshift({
+        id: randomBytes(16).toString("hex"),
+        accountId: account.id,
+        pseudo: account.pseudo,
+        title: challenge.title,
+        cents: challenge.cents,
+        createdAt: new Date().toISOString(),
+      })
+      state.purchases = state.purchases.slice(0, 200)
+      return { ok: true as const, account: present(account) }
+    }),
+  )
+}
+
+export async function listPurchases(): Promise<PublicPurchase[]> {
+  const { state } = await load()
+  return state.purchases
+    .map((purchase) => {
+      const account = state.accounts.find((item) => item.id === purchase.accountId)
+      return {
+        ...purchase,
+        pseudo: account?.pseudo ?? purchase.pseudo,
+        hasAvatar: Boolean(account?.avatarExt),
+        accountId: account?.id ?? purchase.accountId,
+      }
+    })
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+}
+
