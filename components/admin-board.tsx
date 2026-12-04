@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 import { connection } from "next/server"
+import { AdminGrant } from "@/components/admin-grant"
 import { JetonAmount } from "@/components/jeton-amount"
 import { Container } from "@/components/ui"
 import { loadAdminBoard, type AdminPurchase } from "@/lib/admin"
@@ -38,6 +39,7 @@ export async function AdminBoard() {
         <h1 className="font-display mt-2 text-5xl tracking-[0.04em]">COMPTES</h1>
         <p className="mt-3 text-white/65">{accounts.length} compte{accounts.length > 1 ? "s" : ""}</p>
       </div>
+      <AdminGrant />
       {accounts.map((account) => (
         <article key={account.id} className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
           <div className="flex items-center gap-4">

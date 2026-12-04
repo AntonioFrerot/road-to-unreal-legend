@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { twitchChannels } from "@/config/links"
 import { TwitchGlyph } from "@/components/icons"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 
 export function TwitchWatchButton({
   label,
@@ -18,10 +19,10 @@ export function TwitchWatchButton({
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
 
+  useDialogScrollLock(open)
+
   useEffect(() => {
     if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
     dialogRef.current?.focus()
 
     const onKey = (event: KeyboardEvent) => {
@@ -29,7 +30,6 @@ export function TwitchWatchButton({
     }
     window.addEventListener("keydown", onKey)
     return () => {
-      document.body.style.overflow = previous
       window.removeEventListener("keydown", onKey)
     }
   }, [open])
@@ -41,7 +41,7 @@ export function TwitchWatchButton({
         <span className={labelClassName}>{label}</span>
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button
             type="button"
             className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm"

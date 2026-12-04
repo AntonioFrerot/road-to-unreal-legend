@@ -467,6 +467,17 @@ body {
   height: 1.25rem;
 }
 
+.recharge-dialog .jeton-amount {
+  align-items: baseline;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+.recharge-dialog .jeton-icon {
+  align-self: center;
+  transform: translateY(-0.2em);
+}
+
 .text-xs .jeton-icon {
   width: 1.05rem;
   height: 1.05rem;
@@ -1004,9 +1015,12 @@ button:disabled,
   --rx: 0deg;
   --ry: 0deg;
   --lift: 0px;
+  --sx: 0px;
+  --sy: 8px;
   --gx: 50%;
   --gy: 24%;
   --shine: 0.3;
+  position: relative;
   display: block;
   width: 100%;
   border: 0;
@@ -1020,7 +1034,7 @@ button:disabled,
   outline: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  perspective: 1200px;
+  perspective: 900px;
 }
 
 .challenge:focus-visible .challenge-plate {
@@ -1029,17 +1043,47 @@ button:disabled,
     0 0 0 2px #38bdf8;
 }
 
+.museum .challenge {
+  padding-bottom: 1.15rem;
+}
+
+.challenge-ground {
+  position: absolute;
+  z-index: 0;
+  right: 7%;
+  bottom: 0.2rem;
+  left: 7%;
+  height: 1.35rem;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  filter: blur(9px);
+  transform: translate3d(var(--sx), var(--sy), 0);
+  pointer-events: none;
+  transition: transform 0.16s ease-out;
+}
+
 .challenge-body {
+  position: relative;
+  z-index: 1;
   display: block;
   border-radius: 1.35rem;
   transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
   transform-style: preserve-3d;
   transition: transform 0.16s ease-out, box-shadow 0.16s ease-out;
-  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 18px 28px rgba(0, 0, 0, 0.28);
+}
+
+.museum .challenge-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#1a1a24, #050508);
+  transform: translateZ(-12px);
 }
 
 .challenge:hover .challenge-body {
-  box-shadow: 0 32px 48px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 28px 36px rgba(0, 0, 0, 0.34);
 }
 
 .challenge-plate {
@@ -1636,6 +1680,10 @@ button:disabled,
     width: 0.7rem;
     height: 0.7rem;
   }
+}
+
+.dialog-layer {
+  overscroll-behavior: none;
 }
 
 .wheel-fab {

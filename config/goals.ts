@@ -4,11 +4,11 @@ export type DonationGoal = {
 }
 
 export const donationGoals: DonationGoal[] = [
-  { cents: 10_000, reward: "Andrew continue le concept avec le setup dans la bibliothèque" },
-  { cents: 20_000, reward: "Antonio continue le concept avec le setup dans le centre-ville" },
-  { cents: 30_000, reward: "Road to Unreal Legend édition Recharge" },
-  { cents: 40_000, reward: "Live infini pour finir Minecraft en Hardcore" },
-  { cents: 50_000, reward: "CUP WL 500 € (don = qualifié en finale)" },
+  { cents: 10_000, reward: "Road to Unreal Legend édition Recharge" },
+  { cents: 20_000, reward: "Live infini pour finir Minecraft en Hardcore" },
+  { cents: 30_000, reward: "Andrew continue le concept avec le setup dans la bibliothèque" },
+  { cents: 40_000, reward: "Antonio continue le concept avec le setup dans le centre-ville" },
+  { cents: 50_000, reward: "CUP FORTNITE POUR VOUS 500 € À GAGNER!" },
 ]
 
 export function currentDonationGoal(cents: number) {

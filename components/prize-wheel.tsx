@@ -5,6 +5,7 @@ import { X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
 import { wheelColors, wheelPrizes } from "@/config/wheel"
 import { JetonAmount } from "@/components/jeton-amount"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 
 const SLICE = 360 / wheelPrizes.length
 const CX = 120
@@ -86,6 +87,7 @@ export function PrizeWheel() {
   const [won, setWon] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [now, setNow] = useState<number | null>(null)
+  useDialogScrollLock(open)
 
   useEffect(() => {
     if (!open) return
@@ -199,7 +201,7 @@ export function PrizeWheel() {
         <WheelButtonIcon />
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => !spinning && setOpen(false)} />
           <div role="dialog" aria-modal="true" aria-labelledby="roue-title" className="wheel-panel glass-line relative w-full max-w-md rounded-[1.5rem] p-6 text-center">
             <div className="flex items-start justify-between gap-4 text-left">

@@ -6,6 +6,7 @@ import { AccountDialog } from "@/components/account-dialog"
 import { ChallengeSelect } from "@/components/challenge-cards"
 import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
 import { JetonAmount } from "@/components/jeton-amount"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 import type { PublicAccount } from "@/lib/public-account"
 
 type ChallengeChoice = { title: string; cents: number }
@@ -47,6 +48,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [purchaseError, setPurchaseError] = useState("")
   const [buying, setBuying] = useState(false)
   const refreshGeneration = useRef(0)
+  const dialogOpen = Boolean((recharge && account) || (purchase && account))
+  useDialogScrollLock(dialogOpen)
 
   function replaceAccount(next: PublicAccount) {
     refreshGeneration.current += 1
@@ -156,6 +159,26 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   return (
     <AccountContext.Provider value={{ account, ready, refresh, replaceAccount, openAuth, openRecharge, openPurchase }}>
+      <style>{`
+        .jeton-amount {
+          align-items: center !important;
+          line-height: inherit !important;
+          vertical-align: middle !important;
+        }
+        .jeton-icon {
+          align-self: auto !important;
+          transform: none !important;
+        }
+        .recharge-dialog .jeton-amount {
+          align-items: baseline !important;
+          line-height: 1 !important;
+          vertical-align: baseline !important;
+        }
+        .recharge-dialog .jeton-icon {
+          align-self: center !important;
+          transform: translateY(-0.2em) !important;
+        }
+      `}</style>
       {children}
       <AccountDialog
         open={auth !== false}
@@ -164,9 +187,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         onReady={(next) => setAccount(next)}
       />
       {recharge && account ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setRecharge(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="recharge-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="recharge-title" className="recharge-dialog glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs tracking-[0.22em] text-electric uppercase">
@@ -265,7 +288,7 @@ function PurchaseDialog({
     row.current?.scrollTo({ left: 0 })
   }, [addedTitles.join("|")])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby="achat-title" className="glass-line relative w-full max-w-xl rounded-[1.5rem] p-6">
         <style>{`

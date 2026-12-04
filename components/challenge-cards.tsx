@@ -88,10 +88,12 @@ function ChallengeCard({
     const box = node.getBoundingClientRect()
     const x = (event.clientX - box.left) / box.width
     const y = (event.clientY - box.top) / box.height
-    const force = size === "gallery" ? 14 : 18
-    node.style.setProperty("--lift", "-12px")
+    const force = size === "gallery" ? 16 : 20
+    node.style.setProperty("--lift", "-14px")
     node.style.setProperty("--rx", `${(0.5 - y) * force}deg`)
     node.style.setProperty("--ry", `${(x - 0.5) * force}deg`)
+    node.style.setProperty("--sx", `${(0.5 - x) * 22}px`)
+    node.style.setProperty("--sy", `${(y - 0.2) * 10}px`)
     node.style.setProperty("--gx", `${Math.round(x * 100)}%`)
     node.style.setProperty("--gy", `${Math.round(y * 100)}%`)
   }
@@ -102,6 +104,8 @@ function ChallengeCard({
     node.style.setProperty("--lift", "0px")
     node.style.setProperty("--rx", "0deg")
     node.style.setProperty("--ry", "0deg")
+    node.style.setProperty("--sx", "0px")
+    node.style.setProperty("--sy", "8px")
   }
 
   return (
@@ -115,6 +119,7 @@ function ChallengeCard({
       onPointerMove={tilt}
       onPointerLeave={rest}
     >
+      <span className="challenge-ground" aria-hidden="true" />
       <span className="challenge-body">
         <span className={`challenge-plate challenge-${challenge.look}`}>
           <span className="challenge-buy">

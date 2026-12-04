@@ -7,6 +7,7 @@ import { challenges } from "@/config/challenges"
 import { ChallengeMini } from "@/components/challenge-cards"
 import { JetonAmount } from "@/components/jeton-amount"
 import { cardJetons } from "@/lib/text"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 
 type Purchase = {
   id: string
@@ -25,6 +26,7 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
   const [target, setTarget] = useState<Purchase | null>(null)
   const [error, setError] = useState("")
   const [defending, setDefending] = useState(false)
+  useDialogScrollLock(Boolean(target && account))
 
   useEffect(() => {
     let stopped = false
@@ -132,7 +134,7 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
         </ol>
       )}
       {target && account ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setTarget(null)} />
           <div role="dialog" aria-modal="true" aria-labelledby="defense-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
             <div className="flex items-start justify-between gap-4">

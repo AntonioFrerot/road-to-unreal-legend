@@ -352,6 +352,27 @@ export function isSiteAdmin(pseudo: string) {
   return pseudo.localeCompare("Antonio", "fr", { sensitivity: "base" }) === 0
 }
 
+export async function adjustJetons(token: string | undefined, pseudo: unknown, amount: unknown, direction: unknown) {
+  const typed = typeof pseudo === "string" ? pseudo.trim() : ""
+  const jetons = typeof amount === "number" ? amount : Number(amount)
+  const way = direction === "remove" ? -1 : direction === "add" ? 1 : 0
+  if (typed.length < 2 || typed.length > 24 || !Number.isInteger(jetons) || jetons < 1 || jetons > 1_000_000 || way === 0) {
+    return { ok: false as const, error: "Indiquez un pseudo et un montant de jetons." }
+  }
+  return exclusive(() =>
+    update((state) => {
+      const current = token ? state.accounts.find((account) => account.sessionToken === token) : undefined
+      if (!current || !isSiteAdmin(current.pseudo)) return { ok: false as const, error: "Cette action est réservée." }
+      const account = state.accounts.find((item) => samePseudo(item.pseudo, typed))
+      if (!account) return { ok: false as const, error: "Aucun compte avec ce pseudo." }
+      const next = (account.balanceCents || 0) + way * jetons
+      if (next < 0) return { ok: false as const, error: "Le solde est insuffisant." }
+      account.balanceCents = next
+      return { ok: true as const, pseudo: account.pseudo, balanceCents: next }
+    }),
+  )
+}
+
 function present(account: StoredAccount): PublicAccount {
   return {
     id: account.id,

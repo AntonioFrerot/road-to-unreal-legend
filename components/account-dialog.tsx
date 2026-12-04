@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { X } from "lucide-react"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 import type { PublicAccount } from "@/lib/public-account"
 
 export function AccountDialog({
@@ -23,17 +24,16 @@ export function AccountDialog({
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
 
+  useDialogScrollLock(open)
+
   useEffect(() => {
     if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
     dialogRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => {
-      document.body.style.overflow = previous
       window.removeEventListener("keydown", onKey)
     }
   }, [open, onClose])
@@ -68,7 +68,7 @@ export function AccountDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
       <div
         ref={dialogRef}
