@@ -1385,13 +1385,14 @@ button:disabled,
 
 .event-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.4rem, 9.4rem));
+  justify-content: start;
   gap: 0.7rem;
   min-width: 0;
 }
 
 .event-card {
-  width: 100%;
+  width: 9.4rem;
   cursor: default;
 }
 
@@ -1402,7 +1403,7 @@ button:disabled,
 }
 
 .event-card .challenge-plate {
-  min-height: 7.2rem;
+  min-height: 6.95rem;
   gap: 0.3rem;
   padding: 0.7rem 0.7rem 0.75rem;
   border-radius: 0.95rem;
@@ -1474,6 +1475,7 @@ button:disabled,
 
   .event-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
   }
 
   .event-card {
@@ -1555,7 +1557,8 @@ button:disabled,
 
   .museum-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 0.65rem;
+    column-gap: 0.65rem;
+    row-gap: 0.65rem;
   }
 
   .museum-featured {
@@ -1569,6 +1572,7 @@ button:disabled,
 
   .challenge-price {
     font-size: 1.35rem;
+    transform: translateY(5px);
   }
 
   .challenge-title {

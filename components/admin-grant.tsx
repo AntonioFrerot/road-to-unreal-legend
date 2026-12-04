@@ -11,10 +11,7 @@ export function AdminGrant() {
   const [notice, setNotice] = useState("")
   const [pending, setPending] = useState<"add" | "remove" | null>(null)
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const submitter = (event.nativeEvent as SubmitEvent).submitter
-    const direction = submitter instanceof HTMLButtonElement && submitter.value === "remove" ? "remove" : "add"
+  async function submit(direction: "add" | "remove") {
     setError("")
     setNotice("")
     const jetons = Number(amount)
@@ -34,7 +31,7 @@ export function AdminGrant() {
         setError(payload.error || "L’opération a échoué. Réessayez.")
         return
       }
-      setNotice(direction === "add" ? "Jetons ajoutés." : "Jetons retirés.")
+      setNotice(`${direction === "add" ? "Jetons ajoutés" : "Jetons retirés"} : ${payload.balanceCents}.`)
       setAmount("")
       router.refresh()
     } catch {
@@ -45,7 +42,12 @@ export function AdminGrant() {
   }
 
   return (
-    <form className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5 sm:p-6" onSubmit={(event) => void submit(event)}>
+    <form
+      className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5 sm:p-6"
+      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+      }}
+    >
       <h2 className="font-display text-3xl tracking-[0.04em]">JETONS</h2>
       <p className="mt-2 text-sm text-white/60">Donner ou retirer des jetons sur un compte, à partir de son pseudo.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -78,10 +80,10 @@ export function AdminGrant() {
         </label>
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="submit" value="add" className="btn btn-primary" disabled={pending !== null}>
+        <button type="button" className="btn btn-primary" disabled={pending !== null} onClick={() => void submit("add")}>
           {pending === "add" ? "Ajout…" : "Donner"}
         </button>
-        <button type="submit" value="remove" className="btn btn-quiet" disabled={pending !== null}>
+        <button type="button" className="btn btn-quiet" disabled={pending !== null} onClick={() => void submit("remove")}>
           {pending === "remove" ? "Retrait…" : "Retirer"}
         </button>
       </div>

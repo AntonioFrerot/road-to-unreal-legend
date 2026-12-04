@@ -25,7 +25,7 @@ export default function DonatePage() {
         <div className="mt-10">
           <ChallengeGallery />
         </div>
-        <div className="mx-auto mt-14 max-w-xl">
+        <div className="mx-auto mt-14 w-full max-w-5xl">
           <Suspense fallback={<p className="text-white/55">Chargement de l’historique…</p>}>
             <History />
           </Suspense>

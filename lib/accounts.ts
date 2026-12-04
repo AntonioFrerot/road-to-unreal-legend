@@ -697,7 +697,7 @@ export async function listPurchases(): Promise<PublicPurchase[]> {
         accountId: account?.id ?? purchase.accountId,
       }
     })
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
 }
 
 export async function accountHistory(token: string | undefined) {

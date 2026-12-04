@@ -225,6 +225,13 @@ export function ChallengeGallery() {
           min-height: calc(1.35em * 2) !important;
         }
         @media (max-width: 767px) {
+          .museum-grid {
+            column-gap: 0.65rem !important;
+            row-gap: 0.65rem !important;
+          }
+          .museum .challenge-price {
+            transform: translateY(5px) !important;
+          }
           .museum-grid .challenge-plate {
             min-height: 8.5rem !important;
             padding-left: 0.4rem !important;
