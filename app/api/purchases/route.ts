@@ -1,6 +1,7 @@
 import { connection, NextResponse } from "next/server"
 import { buyCard, listEventBoards, listPurchases } from "@/lib/accounts"
-import { allowRequest, clientKey } from "@/lib/rate-limit"
+import { allowRequest, clientKey, tooManyRequests } from "@/lib/rate-limit"
+import { forbidCrossOrigin, sameOrigin } from "@/lib/request-guard"
 import { readSession } from "@/lib/session"
 import { syncBalances } from "@/lib/sync-balance"
 
@@ -14,9 +15,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   await connection()
-  if (!allowRequest(`buy:${clientKey(request)}`, 12, 60_000)) {
-    return NextResponse.json({ error: "Trop de tentatives. Réessayez dans une minute." }, { status: 429 })
-  }
+  if (!sameOrigin(request)) return forbidCrossOrigin()
+  if (!allowRequest(`buy:${clientKey(request)}`, 12, 60_000)) return tooManyRequests()
+
   let body: unknown
   try {
     body = await request.json()

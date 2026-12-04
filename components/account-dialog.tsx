@@ -23,11 +23,13 @@ export function AccountDialog({
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
+  const [openedAt, setOpenedAt] = useState(() => Date.now())
 
   useDialogScrollLock(open)
 
   useEffect(() => {
     if (!open) return
+    setOpenedAt(Date.now())
     dialogRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose()
@@ -48,10 +50,11 @@ export function AccountDialog({
       const form = new FormData(event.currentTarget)
       const typedPseudo = String(form.get("pseudo") ?? pseudo).trim()
       const typedPassword = String(form.get("password") ?? password)
+      const website = String(form.get("website") ?? "")
       const response = await fetch(mode === "create" ? "/api/accounts" : "/api/accounts/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pseudo: typedPseudo, password: typedPassword }),
+        body: JSON.stringify({ pseudo: typedPseudo, password: typedPassword, website, openedAt }),
       })
       const payload = (await response.json()) as { account?: PublicAccount; error?: string }
       if (!response.ok || !payload.account) {
@@ -112,6 +115,12 @@ export function AccountDialog({
               required
             />
           </label>
+          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
+            <label>
+              Site web
+              <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
           <label className="mt-4 block text-sm text-white/70">
             Mot de passe
             <input
@@ -123,6 +132,7 @@ export function AccountDialog({
               autoCorrect="off"
               enterKeyHint="done"
               minLength={8}
+              maxLength={72}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -138,6 +148,7 @@ export function AccountDialog({
           className="mt-4 text-sm text-white/70 underline-offset-4 hover:text-white hover:underline"
           onClick={() => {
             setMode(mode === "create" ? "login" : "create")
+            setOpenedAt(Date.now())
             setError("")
           }}
         >

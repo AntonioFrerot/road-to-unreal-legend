@@ -479,12 +479,18 @@ export async function loginAccount(input: { pseudo: unknown; password: unknown }
   const pseudo = acceptedPseudo(input.pseudo)
   const password = typeof input.password === "string" ? input.password : ""
   if (!pseudo || !password) return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
-  const { state } = await load()
-  const account = state.accounts.find((item) => samePseudo(item.pseudo, pseudo))
-  if (!account || !(await verifyPassword(password, account.passwordHash))) {
-    return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
-  }
-  return { ok: true as const, account: present(account), sessionToken: account.sessionToken }
+  if (password.length > 72) return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
+
+  return exclusive(() =>
+    update(async (state) => {
+      const account = state.accounts.find((item) => samePseudo(item.pseudo, pseudo))
+      if (!account || !(await verifyPassword(password, account.passwordHash))) {
+        return { ok: false as const, error: "Pseudo ou mot de passe incorrect." }
+      }
+      account.sessionToken = randomBytes(32).toString("hex")
+      return { ok: true as const, account: present(account), sessionToken: account.sessionToken }
+    }),
+  )
 }
 
 export async function accountFromSession(token: string | undefined): Promise<PublicAccount | null> {

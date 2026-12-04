@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server"
-import { allowRequest, clientKey } from "@/lib/rate-limit"
+import { allowRequest, clientKey, tooManyRequests } from "@/lib/rate-limit"
 import { getStripe, siteOrigin } from "@/lib/stripe-server"
 import { sanitizeDisplayName } from "@/lib/text"
 
 export async function POST(request: Request) {
-  if (!allowRequest(`checkout:${clientKey(request)}`)) {
-    return NextResponse.json(
-      { error: "Trop de tentatives. Réessayez dans une minute." },
-      { status: 429 },
-    )
+  if (!allowRequest(`checkout:${clientKey(request)}`, 6, 60_000)) {
+    return tooManyRequests()
   }
 
   const originHeader = request.headers.get("origin")

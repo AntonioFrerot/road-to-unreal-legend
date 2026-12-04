@@ -379,7 +379,8 @@ function PurchaseDialog({
           .fusion-stage .challenge-body, .fusion-stage:hover .challenge-body { transform: none !important; box-shadow: none !important; }
           .fusion-stage .challenge-plate { min-height: 13.5rem !important; padding: 1.2rem 1.2rem 1.25rem !important; border-radius: calc(1.35rem - 2px) !important; clip-path: none !important; box-shadow: none !important; border: 0 !important; }
           .fusion-stage .challenge-title { max-width: 22ch !important; font-size: 1.02rem !important; line-height: 1.35 !important; }
-          .fusion-stage .challenge-motif { top: 0.9rem !important; right: 0.95rem !important; width: 2.7rem !important; height: 2.7rem !important; }
+          .fusion-stage .challenge-motif { top: 0.9rem !important; right: 0.95rem !important; width: 2.7rem !important; height: 2.7rem !important; max-width: none !important; max-height: none !important; }
+          .fusion-stage .challenge-motif.challenge-motif-xl { top: 0.35rem !important; right: 0.35rem !important; width: 5.4rem !important; height: 5.4rem !important; }
           @media (max-width: 767px) {
             .fusion-card { width: 10.625rem; }
             .fusion-check { top: 0.4rem; left: 0.4rem; width: 1.35rem; height: 1.35rem; }
@@ -390,6 +391,7 @@ function PurchaseDialog({
             .fusion-stage .challenge-plate { min-height: 8.5rem !important; padding: 0.85rem 0.4rem 0.9rem !important; }
             .fusion-stage .challenge-title { font-size: 0.78rem !important; }
             .fusion-stage .challenge-motif { top: 0.55rem !important; right: 0.55rem !important; width: 1.7rem !important; height: 1.7rem !important; }
+            .fusion-stage .challenge-motif.challenge-motif-xl { top: 0.2rem !important; right: 0.2rem !important; width: 3.4rem !important; height: 3.4rem !important; }
           }
           @media (max-width: 767px) {
             .player-pick { position: relative; padding-right: 1.7rem !important; }

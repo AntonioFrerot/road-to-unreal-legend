@@ -1,13 +1,15 @@
 import { connection, NextResponse } from "next/server"
 import { spinWheel } from "@/lib/accounts"
-import { allowRequest, clientKey } from "@/lib/rate-limit"
+import { allowRequest, clientKey, tooManyRequests } from "@/lib/rate-limit"
+import { forbidCrossOrigin, sameOrigin } from "@/lib/request-guard"
 import { readSession } from "@/lib/session"
 import { syncBalances } from "@/lib/sync-balance"
 
 export async function POST(request: Request) {
   await connection()
-  if (!allowRequest(`wheel:${clientKey(request)}`, 12, 60_000)) {
-    return NextResponse.json({ error: "Trop de tours. Réessayez dans une minute." }, { status: 429 })
+  if (!sameOrigin(request)) return forbidCrossOrigin()
+  if (!allowRequest(`wheel:${clientKey(request)}`, 8, 60_000)) {
+    return tooManyRequests("Trop de tours. Réessayez dans une minute.")
   }
   await syncBalances()
   const result = await spinWheel(readSession(request))
