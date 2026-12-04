@@ -138,6 +138,40 @@ function ChallengeCard({
   )
 }
 
+export function ChallengeSelect({
+  title,
+  selected,
+  onToggle,
+}: {
+  title: string
+  selected: boolean
+  onToggle: () => void
+}) {
+  const challenge = challenges.find((item) => item.title === title)
+  if (!challenge) return null
+  return (
+    <button
+      type="button"
+      className={`fusion-card${selected ? " is-selected" : ""}`}
+      aria-pressed={selected}
+      onClick={onToggle}
+    >
+      <span className="challenge challenge-picker" style={{ ["--shine" as string]: SHINE[challenge.cents] }}>
+        <span className="challenge-body">
+          <span className={`challenge-plate challenge-${challenge.look}`}>
+            <Motif look={challenge.look} />
+            <span className="challenge-foil" />
+            <span className="challenge-price">
+              <JetonAmount count={cardJetons(challenge.cents)} />
+            </span>
+            <span className="challenge-title">{challenge.title}</span>
+          </span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
 export function ChallengeMini({ title, cents }: { title: string; cents: number }) {
   const challenge = challenges.find((item) => item.title === title)
   const look = challenge?.look ?? "chair"

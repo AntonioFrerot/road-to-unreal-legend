@@ -1,3 +1,5 @@
+import { cardJetons } from "@/lib/text"
+
 export const challenges = [
   { cents: 199, title: "Une game en serveur Asie", look: "asia", place: "gallery" },
   { cents: 99, title: "Une game sans chaise", look: "chair", place: "gallery" },
@@ -19,6 +21,18 @@ const sharedCards = new Set<string>([
 
 export function challengeChoosesPlayer(title: string) {
   return !sharedCards.has(title)
+}
+
+export function purchaseJetons(titles: readonly string[], playerCount: number) {
+  const both = playerCount === 2
+  let total = 0
+  for (const title of titles) {
+    const challenge = challenges.find((item) => item.title === title)
+    if (!challenge) continue
+    total += cardJetons(challenge.cents)
+    if (both && challengeChoosesPlayer(title)) total += 100
+  }
+  return total
 }
 
 export function challengeForAmount(cents: number) {

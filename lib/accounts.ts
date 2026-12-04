@@ -2,7 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
-import { challengeChoosesPlayer, challenges } from "@/config/challenges"
+import { challengeChoosesPlayer, challenges, purchaseJetons } from "@/config/challenges"
 import { wheelPrizes } from "@/config/wheel"
 import {
   deleteAvatarBlob,
@@ -14,7 +14,7 @@ import {
   writeStateBlob,
 } from "@/lib/account-blob"
 import type { PublicAccount } from "@/lib/public-account"
-import { cardJetons, sanitizeDisplayName } from "@/lib/text"
+import { sanitizeDisplayName } from "@/lib/text"
 
 const playerIds = ["antonio", "andrew"] as const
 type PlayerId = (typeof playerIds)[number]
@@ -24,6 +24,7 @@ type Purchase = {
   accountId: string
   pseudo: string
   title: string
+  titles?: string[]
   cents: number
   createdAt: string
   players?: PlayerId[]
@@ -42,6 +43,24 @@ function selectedPlayers(value: unknown): PlayerId[] | null {
 function storedPlayers(value: unknown): PlayerId[] | undefined {
   const players = selectedPlayers(value)
   return players ?? undefined
+}
+
+function chosenTitles(value: unknown) {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const unique: string[] = []
+  for (const item of value) {
+    if (typeof item !== "string" || !challenges.some((challenge) => challenge.title === item)) return null
+    if (!unique.includes(item)) unique.push(item)
+  }
+  return unique
+}
+
+function storedTitles(value: unknown, title: string) {
+  if (!Array.isArray(value)) return undefined
+  const titles = value.filter((item): item is string => typeof item === "string" && challenges.some((challenge) => challenge.title === item))
+  const unique = [...new Set(titles)]
+  if (unique.length < 2 && unique[0] === title) return undefined
+  return unique.length > 0 ? unique : undefined
 }
 
 const purchasePath = path.join(process.cwd(), "data", "purchases.json")
@@ -210,6 +229,9 @@ function normalizeState(value: Partial<State> | null): State {
         purchase.players = storedPlayers(purchase.players)
         if (typeof purchase.defendedAt !== "string") delete purchase.defendedAt
         if (typeof purchase.defenderId !== "string") delete purchase.defenderId
+        const titles = storedTitles(purchase.titles, purchase.title)
+        if (titles) purchase.titles = titles
+        else delete purchase.titles
         return true
       })
     : []
@@ -283,6 +305,10 @@ async function update<T>(change: (state: State) => Promise<T> | T) {
   throw new Error("Le compte n’a pas pu être enregistré.")
 }
 
+export function isSiteAdmin(pseudo: string) {
+  return pseudo.localeCompare("Antonio", "fr", { sensitivity: "base" }) === 0
+}
+
 function present(account: StoredAccount): PublicAccount {
   return {
     id: account.id,
@@ -293,6 +319,7 @@ function present(account: StoredAccount): PublicAccount {
     avatarUpdatedAt: account.avatarUpdatedAt ?? null,
     hasDonated: account.hasDonated === true,
     nextSpinAt: nextSpinAt(account.wheelSpunAt),
+    admin: isSiteAdmin(account.pseudo),
   }
 }
 
@@ -488,13 +515,13 @@ export async function creditDonations(donations: { id: string; name: string; amo
   )
 }
 
-export async function buyCard(token: string | undefined, title: string, playersInput: unknown) {
-  const challenge = challenges.find((item) => item.title === title)
-  if (!challenge) return { ok: false as const, error: "Cette carte n’existe pas." }
-  const choosesPlayer = challengeChoosesPlayer(challenge.title)
-  const players = choosesPlayer ? selectedPlayers(playersInput) : []
+export async function buyCard(token: string | undefined, titlesInput: unknown, playersInput: unknown) {
+  const titles = chosenTitles(Array.isArray(titlesInput) ? titlesInput : [titlesInput])
+  if (!titles) return { ok: false as const, error: "Choisissez au moins une carte." }
+  const needsPlayer = titles.some((title) => challengeChoosesPlayer(title))
+  const players = needsPlayer ? selectedPlayers(playersInput) : []
   if (!players) return { ok: false as const, error: "Choisissez Antonio, Andrew, ou les deux." }
-  const cents = cardJetons(challenge.cents) + (players.length === 2 ? 100 : 0)
+  const cents = purchaseJetons(titles, players.length)
   const ordered = playerIds.filter((id) => players.includes(id))
   return exclusive(() =>
     update((state) => {
@@ -508,7 +535,8 @@ export async function buyCard(token: string | undefined, title: string, playersI
         id: randomBytes(16).toString("hex"),
         accountId: account.id,
         pseudo: account.pseudo,
-        title: challenge.title,
+        title: titles[0],
+        ...(titles.length > 1 ? { titles } : {}),
         cents,
         ...(ordered.length > 0 ? { players: ordered } : {}),
         createdAt: new Date().toISOString(),
@@ -573,5 +601,35 @@ export async function listPurchases(): Promise<PublicPurchase[]> {
       }
     })
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+}
+
+export async function adminSnapshot(token: string | undefined) {
+  if (!token || token.length < 32) return null
+  const { state } = await load()
+  const current = state.accounts.find((account) => account.sessionToken === token)
+  if (!current || !isSiteAdmin(current.pseudo)) return null
+  return {
+    accounts: state.accounts
+      .map((account) => ({
+        id: account.id,
+        pseudo: account.pseudo,
+        email: account.email ?? null,
+        hasAvatar: Boolean(account.avatarExt),
+        avatarUpdatedAt: account.avatarUpdatedAt ?? null,
+        createdAt: account.createdAt,
+        balanceCents: account.balanceCents || 0,
+      }))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    purchases: state.purchases.map((purchase) => ({
+      id: purchase.id,
+      accountId: purchase.accountId,
+      title: purchase.title,
+      titles: purchase.titles,
+      cents: purchase.cents,
+      createdAt: purchase.createdAt,
+      players: purchase.players,
+      defendedAt: purchase.defendedAt,
+    })),
+  }
 }
 

@@ -7,4 +7,5 @@ export type PublicAccount = {
   avatarUpdatedAt: string | null
   hasDonated: boolean
   nextSpinAt: string | null
+  admin: boolean
 }

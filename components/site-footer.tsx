@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { AdminEntry } from "@/components/admin-entry"
 import { TwitchWatchButton } from "@/components/twitch-picker"
 
 const NAV = [
@@ -57,6 +58,7 @@ export function SiteFooter() {
       <div className="border-t border-white/8 px-5 py-5 text-center text-xs text-white/40 sm:px-8">
         © 2026 Road to Unreal Legend
       </div>
+      <AdminEntry />
     </footer>
   )
 }

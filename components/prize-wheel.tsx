@@ -27,23 +27,11 @@ function WheelLabel({ prize, mid }: { prize: number; mid: number }) {
 
 function WheelButtonIcon() {
   const cx = 40
-  const cy = 48
-  const radius = 26
+  const cy = 40
+  const radius = 27
   const slice = 360 / wheelPrizes.length
   return (
-    <svg className="wheel-fab-svg" viewBox="0 0 80 92" aria-hidden="true">
-      <defs>
-        <linearGradient id="wheel-fab-rim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f5f3ff" />
-          <stop offset="38%" stopColor="#c4b5fd" />
-          <stop offset="70%" stopColor="#38bdf8" />
-          <stop offset="100%" stopColor="#a855f7" />
-        </linearGradient>
-        <radialGradient id="wheel-fab-hub" cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#2a2144" />
-          <stop offset="100%" stopColor="#08080f" />
-        </radialGradient>
-      </defs>
+    <svg className="wheel-fab-svg" viewBox="0 0 80 80" aria-hidden="true">
       <g className="wheel-fab-rotor">
         {wheelPrizes.map((prize, index) => {
           const start = ((index * slice - 90) * Math.PI) / 180
@@ -58,20 +46,19 @@ function WheelButtonIcon() {
               d={`M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`}
               fill={wheelColors[index]}
               stroke="#08080f"
-              strokeWidth="0.8"
+              strokeWidth="1.1"
             />
           )
         })}
+        <circle cx={cx} cy={cy} r="32.2" fill="none" stroke="#f8fafc" strokeWidth="5.5" />
+        <circle cx={cx} cy={cy} r="29.2" fill="none" stroke="#312e81" strokeWidth="1.4" />
+        {Array.from({ length: 12 }, (_, index) => {
+          const angle = ((index * 30 - 90) * Math.PI) / 180
+          return <circle key={index} cx={cx + Math.cos(angle) * 32.2} cy={cy + Math.sin(angle) * 32.2} r="1.7" fill="#08080f" />
+        })}
+        <circle cx={cx} cy={cy} r="8.2" fill="#f8fafc" />
+        <circle cx={cx} cy={cy} r="3.6" fill="#08080f" />
       </g>
-      <circle cx={cx} cy={cy} r="31.5" fill="none" stroke="url(#wheel-fab-rim)" strokeWidth="5" />
-      <circle cx={cx} cy={cy} r="28.6" fill="none" stroke="rgba(8,8,15,0.9)" strokeWidth="1.4" />
-      {Array.from({ length: 12 }, (_, index) => {
-        const angle = ((index * 30 - 90) * Math.PI) / 180
-        return <circle key={index} cx={cx + Math.cos(angle) * 31.5} cy={cy + Math.sin(angle) * 31.5} r="1.35" fill="#f8fafc" />
-      })}
-      <circle cx={cx} cy={cy} r="9.2" fill="url(#wheel-fab-hub)" stroke="#c4b5fd" strokeWidth="1.2" />
-      <image href="/jeton.png" x={cx - 5.5} y={cy - 5.5} width="11" height="11" />
-      <polygon points="33,1.5 47,1.5 40,15" fill="#ffffff" stroke="#7c3aed" strokeWidth="1" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -188,11 +175,27 @@ export function PrizeWheel() {
 
   return (
     <>
+      <style>{`
+        .wheel-fab {
+          display: grid !important;
+          width: 5.5rem !important;
+          height: 5.5rem !important;
+          padding: 0.42rem !important;
+          border: 3px solid #ffffff !important;
+          border-radius: 999px !important;
+          background: #08080f !important;
+          box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(139, 92, 246, 0.55) !important;
+        }
+        .wheel-fab:hover {
+          transform: scale(1.06) !important;
+          border-color: #38bdf8 !important;
+        }
+        .wheel-fab:active {
+          transform: scale(0.96) !important;
+        }
+      `}</style>
       <button type="button" className="wheel-fab" aria-label="Ouvrir la roue" onClick={openWheel}>
-        <span className="wheel-fab-plate">
-          <WheelButtonIcon />
-        </span>
-        <span className="wheel-fab-label">Tourner</span>
+        <WheelButtonIcon />
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
@@ -264,7 +267,7 @@ export function PrizeWheel() {
             </button>
             {account && !account.hasDonated ? (
               <p className="mt-3 text-sm leading-6 text-white/75">
-                Faites un don avec votre pseudo pour débloquer un tour toutes les 24 heures.{" "}
+                Faites un don avec votre pseudo <strong className="text-white">{account.pseudo}</strong> pour débloquer un tour toutes les 24 heures.{" "}
                 <button type="button" className="text-electric underline" onClick={openRecharge}>
                   Recharger
                 </button>

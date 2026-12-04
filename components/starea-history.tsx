@@ -3,14 +3,17 @@
 import { useEffect, useState } from "react"
 import { Shield, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
+import { challenges } from "@/config/challenges"
 import { ChallengeMini } from "@/components/challenge-cards"
 import { JetonAmount } from "@/components/jeton-amount"
+import { cardJetons } from "@/lib/text"
 
 type Purchase = {
   id: string
   accountId: string
   pseudo: string
   title: string
+  titles?: string[]
   cents: number
   hasAvatar: boolean
   players?: Array<"antonio" | "andrew">
@@ -80,6 +83,17 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
     }
   }
 
+  function eventTitles(purchase: Purchase) {
+    return purchase.titles && purchase.titles.length > 1 ? purchase.titles : [purchase.title]
+  }
+
+  function eventLabel(purchase: Purchase) {
+    const titles = eventTitles(purchase)
+    if (titles.length === 1) return `« ${titles[0]} »`
+    if (titles.length === 2) return `« ${titles[0]} » et « ${titles[1]} »`
+    return `${titles.slice(0, -1).map((title) => `« ${title} »`).join(", ")} et « ${titles[titles.length - 1]} »`
+  }
+
   const ownEvent = Boolean(target && account && account.id === target.accountId)
   const enough = Boolean(target && account && account.balanceCents >= target.cents)
 
@@ -101,7 +115,13 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
                   </span>
                 )}
                 <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
-                <ChallengeMini title={purchase.title} cents={purchase.cents} />
+                <span className="event-cards">
+                  {eventTitles(purchase).map((title) => {
+                    const challenge = challenges.find((item) => item.title === title)
+                    const alone = eventTitles(purchase).length === 1
+                    return <ChallengeMini key={title} title={title} cents={alone ? purchase.cents : cardJetons(challenge?.cents ?? purchase.cents)} />
+                  })}
+                </span>
               </span>
               <button type="button" className="event-defend" onClick={() => askDefend(purchase)}>
                 <Shield aria-hidden="true" />
@@ -130,7 +150,7 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
               </button>
             </div>
             <p className="mt-4 text-lg leading-7 text-white">
-              Vous êtes sur le point de défendre « {target.title} » pour <JetonAmount count={target.cents} />. Cet événement sera annulé.
+              Vous êtes sur le point de défendre {eventLabel(target)} pour <JetonAmount count={target.cents} />. Cet événement sera annulé.
             </p>
             {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
             {!ownEvent && !enough ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour défendre cet événement.</p> : null}

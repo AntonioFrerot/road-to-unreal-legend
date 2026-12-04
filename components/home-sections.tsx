@@ -54,15 +54,15 @@ export function Concept() {
         <style>{`
           @media (max-width: 720px) {
             .infinity-scene {
-              aspect-ratio: 1.96 / 1 !important;
-              object-position: center 42% !important;
+              aspect-ratio: 2.28 / 1 !important;
+              object-position: center 17% !important;
             }
             .infinity-logo {
               top: 0 !important;
               width: min(34%, 6.6rem) !important;
             }
             .infinity-caption {
-              top: 57% !important;
+              top: 66% !important;
             }
             .infinity-caption-title {
               font-size: 2.05rem !important;
