@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob"
+import { BlobNotFoundError, BlobPreconditionFailedError, del, get, head, put } from "@vercel/blob"
 
 const statePath = "accounts/state.json"
 
@@ -16,10 +16,33 @@ export function isStateConflict(error: unknown) {
   return name === "BlobPreconditionFailedError" || message.includes("ETag mismatch") || message.includes("Precondition failed")
 }
 
+function isMissingBlob(error: unknown) {
+  if (error instanceof BlobNotFoundError) return true
+  if (!error || typeof error !== "object") return false
+  const message = "message" in error ? String(error.message) : ""
+  return message.includes("does not exist")
+}
+
 export async function readStateBlob() {
+  let etag: string | null = null
+  try {
+    etag = (await head(statePath)).etag || null
+  } catch (error) {
+    if (!isMissingBlob(error)) throw error
+  }
   const result = await get(statePath, { access: "private", useCache: false })
-  if (!result || result.statusCode !== 200 || !result.stream) return { raw: null, etag: null }
-  return { raw: await new Response(result.stream).text(), etag: result.blob.etag }
+  if (!result || result.statusCode !== 200 || !result.stream) {
+    if (etag) throw new BlobPreconditionFailedError()
+    return { raw: null, etag: null }
+  }
+  try {
+    const current = (await head(statePath)).etag || null
+    if (current !== etag) throw new BlobPreconditionFailedError()
+  } catch (error) {
+    if (error instanceof BlobPreconditionFailedError || isStateConflict(error)) throw error
+    if (!isMissingBlob(error)) throw error
+  }
+  return { raw: await new Response(result.stream).text(), etag }
 }
 
 export async function writeStateBlob(raw: string, etag: string | null) {
