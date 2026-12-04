@@ -13,7 +13,9 @@ import {
   writeAvatarBlob,
   writeStateBlob,
 } from "@/lib/account-blob"
+import { LedgerError, readLedger } from "@/lib/ledger"
 import type { PublicAccount } from "@/lib/public-account"
+import { syncStareaHistory } from "@/lib/starea"
 import { sanitizeDisplayName } from "@/lib/text"
 
 const playerIds = ["antonio", "andrew"] as const
@@ -33,6 +35,21 @@ type Purchase = {
   cardPlayers?: CardPlayers[]
   defendedAt?: string
   defenderId?: string
+}
+
+export type AccountHistoryRecharge = {
+  id: string
+  amountCents: number
+  createdAt: string
+}
+
+export type AccountHistoryPurchase = {
+  id: string
+  title: string
+  titles?: string[]
+  cents: number
+  createdAt: string
+  players?: PlayerId[]
 }
 
 function selectedPlayers(value: unknown): PlayerId[] | null {
@@ -656,10 +673,11 @@ export async function defendPurchase(token: string | undefined, id: string) {
       const purchase = state.purchases.find((item) => item.id === id)
       if (!purchase || purchase.defendedAt) return { ok: false as const, error: "Cet événement n’est plus à venir." }
       if (purchase.accountId === account.id) return { ok: false as const, error: "Vous ne pouvez pas défendre votre propre événement." }
-      if (account.balanceCents < purchase.cents) {
+      const defendCents = purchase.cents * 3
+      if (account.balanceCents < defendCents) {
         return { ok: false as const, error: "Solde insuffisant. Rechargez votre compte pour défendre cet événement." }
       }
-      account.balanceCents -= purchase.cents
+      account.balanceCents -= defendCents
       purchase.defendedAt = new Date().toISOString()
       purchase.defenderId = account.id
       return { ok: true as const, account: present(account) }
@@ -680,6 +698,52 @@ export async function listPurchases(): Promise<PublicPurchase[]> {
       }
     })
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+}
+
+export async function accountHistory(token: string | undefined) {
+  if (!token || token.length < 32) return null
+  const { state } = await load()
+  const current = state.accounts.find((item) => item.sessionToken === token)
+  if (!current) return null
+
+  const recharges: AccountHistoryRecharge[] = []
+  const seen = new Set<string>()
+  try {
+    for (const donation of await syncStareaHistory()) {
+      if (seen.has(donation.id) || samePseudo(donation.name, "Anonyme") || !samePseudo(donation.name, current.pseudo)) continue
+      seen.add(donation.id)
+      recharges.push({ id: donation.id, amountCents: donation.amountCents, createdAt: donation.createdAt })
+    }
+  } catch {
+    // L'historique déjà connu reste affiché.
+  }
+  try {
+    for (const donation of (await readLedger()).donations) {
+      if (seen.has(donation.id) || donation.anonymous || !donation.displayName || !samePseudo(donation.displayName, current.pseudo)) continue
+      seen.add(donation.id)
+      recharges.push({ id: donation.id, amountCents: donation.amountCents, createdAt: donation.createdAt })
+    }
+  } catch (error) {
+    if (!(error instanceof LedgerError)) throw error
+  }
+
+  const purchases: AccountHistoryPurchase[] = state.purchases
+    .filter((purchase) => purchase.accountId === current.id)
+    .map((purchase) => ({
+      id: purchase.id,
+      title: purchase.title,
+      titles: purchase.titles,
+      cents: purchase.cents,
+      createdAt: purchase.createdAt,
+      players: purchase.players,
+    }))
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+
+  return {
+    pseudo: current.pseudo,
+    recharges: recharges.sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    purchases,
+  }
 }
 
 export async function adminSnapshot(token: string | undefined) {

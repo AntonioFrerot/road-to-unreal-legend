@@ -98,7 +98,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
     setPurchaseError("")
     setDrafts({})
-    setPicks([])
+    setPicks(challengeChoosesPlayer(challenge.title) ? [] : [{ title: challenge.title, players: [] }])
     setFocus(challenge.title)
     setPurchase(challenge)
   }
@@ -255,7 +255,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   )
 }
 
-function PlayerChoices({ players, onToggle }: { players: PlayerId[]; onToggle: (id: PlayerId) => void }) {
+function PlayerChoices({ players, onToggle, glow }: { players: PlayerId[]; onToggle: (id: PlayerId) => void; glow: boolean }) {
   return (
     <>
       <p className="text-sm text-white">Sélectionner un ou deux joueurs :</p>
@@ -268,7 +268,7 @@ function PlayerChoices({ players, onToggle }: { players: PlayerId[]; onToggle: (
               type="button"
               aria-pressed={selected}
               onClick={() => onToggle(player.id)}
-              className={`player-pick flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}`}
+              className={`player-pick flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${selected ? "border-[#a855f7] bg-[#8b5cf6]/20" : "border-white/15 bg-white/5"}${glow ? " is-call" : ""}`}
             >
               <img src={player.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
               <span className="min-w-0 flex-1 text-base text-white">{player.name}</span>
@@ -321,6 +321,7 @@ function PurchaseDialog({
   const focused = picks.find((card) => card.title === focus)
   const asksPlayer = challengeChoosesPlayer(focus)
   const players = focused?.players ?? drafts[focus] ?? []
+  const needsPlayerChoice = asksPlayer && players.length === 0
   const missingPlayer = picks.some((card) => challengeChoosesPlayer(card.title) && card.players.length === 0)
   const total = purchaseJetons(picks)
   const enough = account.balanceCents >= total
@@ -368,7 +369,11 @@ function PurchaseDialog({
           .fusion-action { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: inline-flex; align-items: center; gap: 0.35rem; border: 0; border-radius: 999px; padding: 0.42rem 0.75rem; color: #ffffff; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
           .fusion-card.is-selected .fusion-action { left: 3.05rem; }
           .fusion-action svg { width: 0.95rem; height: 0.95rem; }
-          .fusion-action.is-add { background: #8b5cf6; }
+          .fusion-action.is-add {
+            background: linear-gradient(135deg, #a855f7, #8b5cf6 54%, #38bdf8);
+            box-shadow: 0 10px 22px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            animation: add-call 1.2s ease-in-out infinite;
+          }
           .fusion-action.is-remove { background: #e11d48; }
           .fusion-stage { display: block; width: 100%; }
           .fusion-stage .challenge-body, .fusion-stage:hover .challenge-body { transform: none !important; box-shadow: none !important; }
@@ -393,9 +398,25 @@ function PurchaseDialog({
           }
           .player-section { margin-top: 1.25rem; border: 2px solid transparent; border-radius: 1.35rem; padding: 0.9rem 0.85rem 0.85rem; }
           .player-section.is-needed { animation: player-needed 0.7s ease-in-out 3; }
+          .player-pick.is-call {
+            box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.2), 0 0 0 0 rgba(168, 85, 247, 0);
+            animation: player-call 1.2s ease-in-out infinite;
+          }
+          .player-pick.is-call[aria-pressed="true"] {
+            box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.45), 0 0 20px rgba(168, 85, 247, 0.4);
+            animation: none;
+          }
           @keyframes player-needed {
             0%, 100% { border-color: transparent; box-shadow: none; }
             35%, 65% { border-color: #f5f3ff; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9); }
+          }
+          @keyframes add-call {
+            0%, 100% { transform: translateY(0); box-shadow: 0 10px 22px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+            50% { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.5), 0 0 20px rgba(56, 189, 248, 0.46), 0 12px 28px rgba(139, 92, 246, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+          }
+          @keyframes player-call {
+            0%, 100% { box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.2), 0 0 0 0 rgba(168, 85, 247, 0); }
+            50% { box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.45), 0 0 18px rgba(168, 85, 247, 0.42); }
           }
           .purchase-confirm { justify-content: space-between !important; width: 100% !important; }
         `}</style>
@@ -418,6 +439,7 @@ function PurchaseDialog({
           <section key={pulse} ref={playersRef} className={`player-section${pulse > 0 ? " is-needed" : ""}`}>
             <PlayerChoices
               players={players}
+              glow={needsPlayerChoice}
               onToggle={(id) => {
                 setPulse(0)
                 onToggle(id)
@@ -426,7 +448,6 @@ function PurchaseDialog({
           </section>
         ) : null}
         <p className="mt-5 text-xs tracking-[0.18em] text-white/55 uppercase">Fusionner des cartes</p>
-        <p className="mt-2 text-sm text-white/60">Faites défiler, puis ajoutez une carte. La coche verte veut dire qu’elle est ajoutée. Le contour montre la carte sur laquelle vous avez cliqué.</p>
         <div className="fusion-row mt-3" ref={row}>
           {strip.map((title) => (
             <ChallengeSelect

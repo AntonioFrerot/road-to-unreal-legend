@@ -3,8 +3,10 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, Plus, UserRound, X } from "lucide-react"
+import { History, Menu, Plus, UserRound, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
+import { ChallengeMini } from "@/components/challenge-cards"
+import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
 import { JetonAmount } from "@/components/jeton-amount"
 
 const NAV = [
@@ -19,6 +21,15 @@ export function SiteHeader() {
   const [openPath, setOpenPath] = useState<string | null>(null)
   const open = openPath === pathname
   const [scrolled, setScrolled] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyBusy, setHistoryBusy] = useState(false)
+  const [historyError, setHistoryError] = useState("")
+  const [history, setHistory] = useState<{
+    pseudo: string
+    recharges: Array<{ id: string; amountCents: number; createdAt: string }>
+    purchases: Array<{ id: string; title: string; titles?: string[]; cents: number; createdAt: string; players?: Array<"antonio" | "andrew"> }>
+  } | null>(null)
+  useDialogScrollLock(open || historyOpen)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -28,11 +39,11 @@ export function SiteHeader() {
   }, [])
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : ""
+    document.body.style.overflow = open || historyOpen ? "hidden" : ""
     return () => {
       document.body.style.overflow = ""
     }
-  }, [open])
+  }, [historyOpen, open])
 
   useEffect(() => {
     if (!open) return
@@ -42,6 +53,51 @@ export function SiteHeader() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
+
+  async function openHistory() {
+    if (!account) {
+      openAuth()
+      return
+    }
+    setHistoryBusy(true)
+    setHistoryError("")
+    setHistoryOpen(true)
+    try {
+      const response = await fetch("/api/history", { cache: "no-store" })
+      const payload = (await response.json()) as {
+        error?: string
+        history?: {
+          pseudo: string
+          recharges: Array<{ id: string; amountCents: number; createdAt: string }>
+          purchases: Array<{ id: string; title: string; titles?: string[]; cents: number; createdAt: string; players?: Array<"antonio" | "andrew"> }>
+        }
+      }
+      if (!response.ok || !payload.history) {
+        setHistoryError(payload.error || "Impossible de charger l’historique.")
+        return
+      }
+      setHistory(payload.history)
+    } catch {
+      setHistoryError("Impossible de charger l’historique.")
+    } finally {
+      setHistoryBusy(false)
+    }
+  }
+
+  function closeHistory() {
+    setHistoryOpen(false)
+    setHistoryError("")
+  }
+
+  function when(value: string) {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(value))
+  }
 
   return (
     <>
@@ -102,6 +158,10 @@ export function SiteHeader() {
               Profil
             </button>
           )}
+          <button type="button" className="header-profile header-profile-bar hidden lg:inline-flex" onClick={() => void openHistory()}>
+            <History />
+            Historique
+          </button>
         </div>
         <div className="header-end">
           <button
@@ -120,20 +180,27 @@ export function SiteHeader() {
     </header>
       {open ? (
         <div id="menu-mobile" className="fixed inset-0 z-30 bg-[#08080f] lg:hidden">
-          <div className="menu-mobile-profile">
-            {account ? (
-              <Link href="/profil" className="header-profile" onClick={() => setOpenPath(null)}>
-                {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" /> : <UserRound />}
-                Profil
-              </Link>
-            ) : (
-              <button type="button" className="header-profile" onClick={() => { setOpenPath(null); openAuth() }}>
-                <UserRound />
-                Profil
+          <div className="mx-5 mt-24 rounded-[1.35rem] border border-white/12 bg-gradient-to-br from-white/[0.07] to-white/[0.03] p-4 backdrop-blur">
+            <p className="text-[0.68rem] tracking-[0.24em] text-electric uppercase">Compte</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {account ? (
+                <Link href="/profil" className="btn btn-quiet min-h-11 px-3 text-[0.68rem] tracking-[0.12em]">
+                  {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" className="h-4 w-4 rounded-full object-cover" /> : <UserRound className="h-4 w-4" />}
+                  Profil
+                </Link>
+              ) : (
+                <button type="button" className="btn btn-quiet min-h-11 px-3 text-[0.68rem] tracking-[0.12em]" onClick={() => { setOpenPath(null); openAuth() }}>
+                  <UserRound className="h-4 w-4" />
+                  Profil
+                </button>
+              )}
+              <button type="button" className="btn btn-quiet min-h-11 px-3 text-[0.68rem] tracking-[0.12em]" onClick={() => { setOpenPath(null); void openHistory() }}>
+                <History className="h-4 w-4" />
+                Historique
               </button>
-            )}
+            </div>
           </div>
-          <nav className="flex h-full flex-col px-5 pt-36" aria-label="Navigation mobile">
+          <nav className="flex h-full flex-col px-5 pt-7" aria-label="Navigation mobile">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -145,6 +212,73 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
+        </div>
+      ) : null}
+      {historyOpen ? (
+        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={closeHistory} />
+          <div role="dialog" aria-modal="true" aria-labelledby="history-title" className="glass-line relative w-full max-w-3xl rounded-[1.5rem] p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs tracking-[0.22em] text-electric uppercase">
+                  {history?.pseudo ?? account?.pseudo ?? "Compte"}
+                </p>
+                <h2 id="history-title" className="font-display mt-2 text-4xl tracking-wide">HISTORIQUE</h2>
+              </div>
+              <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={closeHistory}>
+                <X className="h-4 w-4" />
+                <span className="sr-only">Fermer</span>
+              </button>
+            </div>
+            {historyBusy ? <p className="mt-6 text-white/70">Chargement de l’historique…</p> : null}
+            {historyError ? <p className="mt-6 text-rose-200">{historyError}</p> : null}
+            {!historyBusy && !historyError && history ? (
+              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                <section>
+                  <p className="text-xs tracking-[0.18em] text-white/55 uppercase">Rechargements</p>
+                  {history.recharges.length === 0 ? (
+                    <p className="mt-3 text-white/60">Aucun rechargement enregistré.</p>
+                  ) : (
+                    <ol className="mt-3 space-y-3">
+                      {history.recharges.map((recharge) => (
+                        <li key={recharge.id} className="rounded-[1.1rem] border border-white/10 bg-white/5 px-4 py-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-sm text-white/65">{when(recharge.createdAt)}</span>
+                            <strong><JetonAmount count={recharge.amountCents} /></strong>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+                <section>
+                  <p className="text-xs tracking-[0.18em] text-white/55 uppercase">Cartes achetées</p>
+                  {history.purchases.length === 0 ? (
+                    <p className="mt-3 text-white/60">Aucune carte achetée.</p>
+                  ) : (
+                    <ol className="mt-3 space-y-3">
+                      {history.purchases.map((purchase) => {
+                        const titles = purchase.titles && purchase.titles.length > 1 ? purchase.titles : [purchase.title]
+                        return (
+                          <li key={purchase.id} className="rounded-[1.1rem] border border-white/10 bg-white/5 px-4 py-4">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-sm text-white/65">{when(purchase.createdAt)}</span>
+                              <strong><JetonAmount count={purchase.cents} /></strong>
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {titles.map((title) => (
+                                <ChallengeMini key={`${purchase.id}-${title}`} title={title} cents={titles.length === 1 ? purchase.cents : 0} />
+                              ))}
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </section>
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </>

@@ -16,6 +16,11 @@ export default function PrivacyPage() {
         ne publie ni nom civil, ni adresse e-mail, ni coordonnées bancaires, ni clé privée.
       </p>
       <p>
+        Les jetons crédités sur le site sont attribués à titre gracieux. Ils ne constituent pas un
+        achat ni un droit exigible. L’attribution dépend notamment des informations fournies
+        (pseudo saisi) et de la disponibilité technique des services utilisés.
+      </p>
+      <p>
         Le paiement par carte est confié à Stripe Checkout. Les numéros de carte sont saisis sur le
         domaine de Stripe, pas sur ce site. Un identifiant client Stripe peut être conservé côté
         serveur uniquement pour regrouper les dons d’une même personne identifiée.

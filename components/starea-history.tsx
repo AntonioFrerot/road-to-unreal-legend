@@ -97,7 +97,8 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
   }
 
   const ownEvent = Boolean(target && account && account.id === target.accountId)
-  const enough = Boolean(target && account && account.balanceCents >= target.cents)
+  const defendCost = (purchase: Purchase) => purchase.cents * 3
+  const enough = Boolean(target && account && account.balanceCents >= defendCost(target))
 
   return (
     <section className="starea-history" aria-live="polite">
@@ -109,14 +110,16 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
           {purchases.map((purchase) => (
             <li key={purchase.id} className="event-row">
               <span className="event-main">
-                {purchase.hasAvatar ? (
-                  <img src={`/api/avatars/${purchase.accountId}`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
-                    {purchase.pseudo.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-                <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
+                <span className="event-head">
+                  {purchase.hasAvatar ? (
+                    <img src={`/api/avatars/${purchase.accountId}`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm">
+                      {purchase.pseudo.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="event-copy text-lg">{purchase.pseudo} a acheté :</span>
+                </span>
                 <span className="event-cards">
                   {eventTitles(purchase).map((title) => {
                     const challenge = challenges.find((item) => item.title === title)
@@ -127,7 +130,8 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
               </span>
               <button type="button" className="event-defend" onClick={() => askDefend(purchase)}>
                 <Shield aria-hidden="true" />
-                Défendre
+                <span>Défendre</span>
+                <strong><JetonAmount count={defendCost(purchase)} /></strong>
               </button>
             </li>
           ))}
@@ -152,7 +156,7 @@ export function PurchaseHistory({ initial }: { initial: Purchase[] }) {
               </button>
             </div>
             <p className="mt-4 text-lg leading-7 text-white">
-              Vous êtes sur le point de défendre {eventLabel(target)} pour <JetonAmount count={target.cents} />. Cet événement sera annulé.
+              Vous êtes sur le point de défendre {eventLabel(target)} pour <JetonAmount count={defendCost(target)} />. Cet événement sera annulé.
             </p>
             {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
             {!ownEvent && !enough ? <p className="mt-3 text-sm text-white">Solde insuffisant. Rechargez votre compte pour défendre cet événement.</p> : null}

@@ -176,20 +176,39 @@ export function PrizeWheel() {
         }
         .wheel-fab {
           display: grid !important;
-          width: 4.75rem !important;
-          height: 4.75rem !important;
-          padding: 0 !important;
+          width: 5.35rem !important;
+          height: auto !important;
+          gap: 0.28rem !important;
+          padding: 0.28rem 0.28rem 0.46rem !important;
           border: 2px solid rgba(255, 255, 255, 0.85) !important;
-          border-radius: 999px !important;
-          background: #08080f !important;
-          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45) !important;
+          border-radius: 1.6rem !important;
+          background: linear-gradient(180deg, rgba(18, 18, 29, 0.96), rgba(8, 8, 15, 0.98)) !important;
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(168, 85, 247, 0.18) inset !important;
         }
         .wheel-fab:hover {
           transform: scale(1.06) !important;
           border-color: #38bdf8 !important;
+          box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.22) inset, 0 14px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.28) !important;
         }
         .wheel-fab:active {
           transform: scale(0.96) !important;
+        }
+        .wheel-fab-label {
+          font-size: 0.56rem !important;
+          font-weight: 800 !important;
+          letter-spacing: 0.16em !important;
+          text-transform: uppercase !important;
+          color: #ffffff !important;
+          text-align: center !important;
+          line-height: 1 !important;
+        }
+        .wheel-fab-hint {
+          font-size: 0.5rem !important;
+          letter-spacing: 0.08em !important;
+          color: rgba(255, 255, 255, 0.62) !important;
+          text-transform: none !important;
+          text-align: center !important;
+          line-height: 1 !important;
         }
         .wheel-fab-rotor {
           transform-box: view-box !important;
@@ -199,6 +218,7 @@ export function PrizeWheel() {
       `}</style>
       <button type="button" className="wheel-fab" aria-label="Ouvrir la roue" onClick={openWheel}>
         <WheelButtonIcon />
+        <span className="wheel-fab-label">La roue</span>
       </button>
       {open ? (
         <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
