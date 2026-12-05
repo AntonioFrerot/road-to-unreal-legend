@@ -20,8 +20,8 @@ function cardLabel(item: AlertItem) {
 
 async function playAlertSound() {
   try {
-    const audio = new Audio("/sounds/achat.mp3")
-    audio.volume = 0.9
+    const audio = new Audio("/sounds/achat.wav")
+    audio.volume = 0.35
     await audio.play()
     return
   } catch {
