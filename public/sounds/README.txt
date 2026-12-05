@@ -1,2 +1,2 @@
-Place ici un fichier achat.wav pour le son d'alerte OBS (~2 s).
+Place ici un fichier achat.mp3 pour le son d'alerte OBS.
 S'il est absent, un bip de secours est joue.

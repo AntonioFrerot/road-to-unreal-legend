@@ -11,7 +11,7 @@ type AlertItem = {
   titles?: string[]
 }
 
-const ALERT_SOUND_URL = "/sounds/achat.wav"
+const ALERT_SOUND_URL = "/sounds/achat.mp3"
 
 function cardLabel(item: AlertItem) {
   const titles = item.titles && item.titles.length > 1 ? item.titles : [item.title]
