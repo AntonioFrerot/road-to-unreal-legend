@@ -74,7 +74,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           busyRef.current = false
           void showNext()
         }, 420)
-      }, 6_500)
+      }, 5_000)
     }
 
     async function poll() {

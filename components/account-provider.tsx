@@ -123,15 +123,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   function removeCard(title: string) {
     setPurchaseError("")
-    setPicks((current) => current.filter((card) => card.title !== title))
+    const remaining = picks.filter((card) => card.title !== title)
+    setPicks(remaining)
     setDrafts((current) => {
       const next = { ...current }
       delete next[title]
       return next
     })
-    setFocus((current) => {
-      if (current !== title) return current
-      const remaining = picks.filter((card) => card.title !== title)
+    setFocus((focused) => {
+      if (focused !== title) return focused
+      // Cartes sans joueurs : ne pas ouvrir la sélection joueurs après suppression.
+      if (!challengeChoosesPlayer(title)) {
+        return remaining.find((card) => !challengeChoosesPlayer(card.title))?.title ?? ""
+      }
       return remaining[0]?.title ?? ""
     })
   }
@@ -319,7 +323,7 @@ function PurchaseDialog({
   onConfirm: () => void
 }) {
   const focused = picks.find((card) => card.title === focus)
-  const asksPlayer = challengeChoosesPlayer(focus)
+  const asksPlayer = Boolean(focus) && challengeChoosesPlayer(focus)
   const players = focused?.players ?? drafts[focus] ?? []
   const needsPlayerChoice = asksPlayer && players.length === 0
   const missingPlayer = picks.some((card) => challengeChoosesPlayer(card.title) && card.players.length === 0)

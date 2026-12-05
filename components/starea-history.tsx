@@ -3,11 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Shield, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
-import { challenges } from "@/config/challenges"
+import { challengeChoosesPlayer, challenges } from "@/config/challenges"
 import { ChallengeMini } from "@/components/challenge-cards"
 import { JetonAmount } from "@/components/jeton-amount"
 import { cardJetons } from "@/lib/text"
 import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
+
+type PlayerId = "antonio" | "andrew"
 
 type Purchase = {
   id: string
@@ -17,7 +19,8 @@ type Purchase = {
   titles?: string[]
   cents: number
   hasAvatar: boolean
-  players?: Array<"antonio" | "andrew">
+  players?: PlayerId[]
+  cardPlayers?: Array<{ title: string; players: PlayerId[] }>
 }
 
 type EventBoards = {
@@ -37,6 +40,14 @@ function eventLabel(purchase: Purchase) {
   return `${titles.slice(0, -1).map((title) => `« ${title} »`).join(", ")} et « ${titles[titles.length - 1]} »`
 }
 
+function playersForCard(purchase: Purchase, title: string): PlayerId[] | undefined {
+  if (!challengeChoosesPlayer(title)) return undefined
+  const fromCard = purchase.cardPlayers?.find((item) => item.title === title)?.players
+  if (fromCard && fromCard.length > 0) return fromCard
+  if (eventTitles(purchase).length === 1 && purchase.players && purchase.players.length > 0) return purchase.players
+  return undefined
+}
+
 function EventCards({ purchase }: { purchase: Purchase }) {
   const titles = eventTitles(purchase)
   return (
@@ -44,7 +55,14 @@ function EventCards({ purchase }: { purchase: Purchase }) {
       {titles.map((title) => {
         const challenge = challenges.find((item) => item.title === title)
         const alone = titles.length === 1
-        return <ChallengeMini key={title} title={title} cents={alone ? purchase.cents : cardJetons(challenge?.cents ?? purchase.cents)} />
+        return (
+          <ChallengeMini
+            key={title}
+            title={title}
+            cents={alone ? purchase.cents : cardJetons(challenge?.cents ?? purchase.cents)}
+            players={playersForCard(purchase, title)}
+          />
+        )
       })}
     </span>
   )

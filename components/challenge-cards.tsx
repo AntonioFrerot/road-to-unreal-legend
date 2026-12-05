@@ -3,9 +3,14 @@
 import { useRef, type PointerEvent } from "react"
 import { Check, Plus, Trash2 } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
-import { challenges } from "@/config/challenges"
+import { challengeChoosesPlayer, challengeStandsAlone, challenges } from "@/config/challenges"
 import { JetonAmount } from "@/components/jeton-amount"
 import { cardJetons, formatJetons } from "@/lib/text"
+
+const PLAYER_PHOTOS = {
+  antonio: "/channels/antoniofrerot.png",
+  andrew: "/channels/andrewfrerot.png",
+} as const
 
 const SHINE: Record<number, number> = {
   99: 0.18,
@@ -192,21 +197,39 @@ export function ChallengeSelect({
           </span>
         ) : null}
       </button>
-      <button type="button" className={added ? "fusion-action is-remove" : "fusion-action is-add"} onClick={added ? onRemove : onAdd}>
-        {added ? <Trash2 aria-hidden="true" /> : <Plus aria-hidden="true" />}
-        {added ? "Supprimer" : "Ajouter"}
-      </button>
+      {added && challengeStandsAlone(title) ? null : (
+        <button type="button" className={added ? "fusion-action is-remove" : "fusion-action is-add"} onClick={added ? onRemove : onAdd}>
+          {added ? <Trash2 aria-hidden="true" /> : <Plus aria-hidden="true" />}
+          {added ? "Supprimer" : "Ajouter"}
+        </button>
+      )}
     </div>
   )
 }
 
-export function ChallengeMini({ title, cents }: { title: string; cents: number }) {
+export function ChallengeMini({
+  title,
+  cents,
+  players,
+}: {
+  title: string
+  cents: number
+  players?: Array<"antonio" | "andrew">
+}) {
   const challenge = challenges.find((item) => item.title === title)
   const look = challenge?.look ?? "chair"
+  const shownPlayers = challengeChoosesPlayer(title) ? [...new Set(players ?? [])].filter((id) => id in PLAYER_PHOTOS) : []
   return (
     <div className="challenge event-card" style={{ ["--shine" as string]: SHINE[challenge?.cents ?? 0] ?? 0.4 }} aria-hidden="true">
       <span className="challenge-body">
         <span className={`challenge-plate challenge-${look}`}>
+          {shownPlayers.length > 0 ? (
+            <span className="event-card-players">
+              {shownPlayers.map((id) => (
+                <img key={id} src={PLAYER_PHOTOS[id]} alt="" className="event-card-player" />
+              ))}
+            </span>
+          ) : null}
           <Motif look={look} />
           <span className="challenge-foil" />
           <span className="challenge-price">

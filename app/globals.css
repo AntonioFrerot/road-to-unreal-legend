@@ -1435,6 +1435,40 @@ img.challenge-motif.challenge-motif-xl {
   cursor: default;
 }
 
+.event-card-players {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.45rem;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.event-card .challenge-price,
+.event-card .challenge-title {
+  position: relative;
+  z-index: 2;
+}
+
+.event-card-player {
+  display: block;
+  width: 1.85rem !important;
+  height: 1.85rem !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  background: rgba(8, 8, 15, 0.55);
+  overflow: hidden;
+}
+
+.event-card-player + .event-card-player {
+  margin-left: -0.45rem;
+}
+
 .event-card .challenge-body,
 .event-card:hover .challenge-body {
   border-radius: 0.7rem;
