@@ -23,7 +23,7 @@ export function AccountDialog({
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
-  const [openedAt, setOpenedAt] = useState(() => Date.now())
+  const [openedAt, setOpenedAt] = useState(0)
 
   useDialogScrollLock(open)
 
