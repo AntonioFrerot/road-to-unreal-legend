@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Shield, X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
 import {
@@ -383,82 +384,88 @@ export function PurchaseHistory({ initial }: { initial: EventBoards }) {
         }
       />
 
-      {target && account && targetCost != null ? (
-        <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
-          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setTarget(null)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="defense-title" className="glass-line relative m-auto w-full max-w-md rounded-[1.5rem] p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs tracking-[0.22em] text-electric uppercase">
-                  Solde <JetonAmount count={account.balanceCents} />
-                </p>
-                <h2 id="defense-title" className="font-display mt-2 text-4xl tracking-wide">
-                  DÉFENDRE
-                </h2>
-              </div>
-              <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setTarget(null)}>
-                <X className="h-4 w-4" />
-                <span className="sr-only">Fermer</span>
-              </button>
-            </div>
-            <div className="mt-4">
-              <p className="text-lg leading-snug text-white">Vous êtes sur le point de défendre :</p>
-              <div className="defend-card-gap" style={{ height: "0.55rem" }} aria-hidden="true" />
-              <ul className="defend-card-list">
-                {targetCards.map((title) => (
-                  <li key={title} className="defend-card-line">
-                    - {title}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
-            {!ownEvent && !enough ? (
-              <p className="mt-3 text-sm text-white">
-                Solde insuffisant.{" "}
-                <button type="button" className="text-electric underline" onClick={openRecharge}>
-                  Rechargez
+      {target && account && targetCost != null
+        ? createPortal(
+            <div className="dialog-layer fixed inset-0 z-50 overflow-y-auto p-4">
+              <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setTarget(null)} />
+              <div role="dialog" aria-modal="true" aria-labelledby="defense-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs tracking-[0.22em] text-electric uppercase">
+                      Solde <JetonAmount count={account.balanceCents} />
+                    </p>
+                    <h2 id="defense-title" className="font-display mt-2 text-4xl tracking-wide">
+                      DÉFENDRE
+                    </h2>
+                  </div>
+                  <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setTarget(null)}>
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Fermer</span>
+                  </button>
+                </div>
+                <div className="mt-4">
+                  <p className="text-lg leading-snug text-white">Vous êtes sur le point de défendre :</p>
+                  <div className="defend-card-gap" style={{ height: "0.55rem" }} aria-hidden="true" />
+                  <ul className="defend-card-list">
+                    {targetCards.map((title) => (
+                      <li key={title} className="defend-card-line">
+                        - {title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {ownEvent ? <p className="mt-3 text-sm text-white">Vous ne pouvez pas défendre votre propre événement.</p> : null}
+                {!ownEvent && !enough ? (
+                  <p className="mt-3 text-sm text-white">
+                    Solde insuffisant.{" "}
+                    <button type="button" className="text-electric underline" onClick={openRecharge}>
+                      Rechargez
+                    </button>
+                    .
+                  </p>
+                ) : null}
+                {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
+                <button
+                  type="button"
+                  className="btn btn-primary purchase-confirm mt-6 w-full"
+                  disabled={defending || ownEvent || !enough}
+                  onClick={() => void confirmDefend()}
+                >
+                  <span>{defending ? "Défense…" : "Défendre"}</span>
+                  <JetonAmount count={targetCost} />
                 </button>
-                .
-              </p>
-            ) : null}
-            {error ? <p className="mt-3 text-sm text-white">{error}</p> : null}
-            <button
-              type="button"
-              className="btn btn-primary purchase-confirm mt-6 w-full"
-              disabled={defending || ownEvent || !enough}
-              onClick={() => void confirmDefend()}
-            >
-              <span>{defending ? "Défense…" : "Défendre"}</span>
-              <JetonAmount count={targetCost} />
-            </button>
-          </div>
-        </div>
-      ) : null}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
-      {finishTarget && account?.admin ? (
-        <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
-          <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setFinishTarget(null)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="finish-title" className="glass-line relative m-auto w-full max-w-md rounded-[1.5rem] p-6">
-            <div className="flex items-start justify-between gap-4">
-              <h2 id="finish-title" className="font-display text-4xl tracking-wide">
-                TERMINER
-              </h2>
-              <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setFinishTarget(null)}>
-                <X className="h-4 w-4" />
-                <span className="sr-only">Fermer</span>
-              </button>
-            </div>
-            <p className="mt-4 text-lg leading-7 text-white">
-              Déplacer {eventLabel(finishTarget)} vers les événements passés ?
-            </p>
-            {finishError ? <p className="mt-3 text-sm text-white">{finishError}</p> : null}
-            <button type="button" className="btn btn-primary mt-6 w-full" disabled={finishing} onClick={() => void confirmFinish()}>
-              {finishing ? "Clôture…" : "Terminer"}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {finishTarget && account?.admin
+        ? createPortal(
+            <div className="dialog-layer fixed inset-0 z-50 overflow-y-auto p-4">
+              <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setFinishTarget(null)} />
+              <div role="dialog" aria-modal="true" aria-labelledby="finish-title" className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <h2 id="finish-title" className="font-display text-4xl tracking-wide">
+                    TERMINER
+                  </h2>
+                  <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setFinishTarget(null)}>
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Fermer</span>
+                  </button>
+                </div>
+                <p className="mt-4 text-lg leading-7 text-white">
+                  Déplacer {eventLabel(finishTarget)} vers les événements passés ?
+                </p>
+                {finishError ? <p className="mt-3 text-sm text-white">{finishError}</p> : null}
+                <button type="button" className="btn btn-primary mt-6 w-full" disabled={finishing} onClick={() => void confirmFinish()}>
+                  {finishing ? "Clôture…" : "Terminer"}
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

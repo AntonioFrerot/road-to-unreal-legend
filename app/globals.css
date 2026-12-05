@@ -1942,14 +1942,33 @@ img.challenge-motif.challenge-motif-xl {
 }
 
 .dialog-layer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
   padding-top: max(1rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  /* Ancre au viewport (évite le décalage après scroll sur mobile). */
+  width: 100%;
+  min-height: 100dvh;
+  min-height: 100svh;
+}
+
+.dialog-layer::before,
+.dialog-layer::after {
+  content: "";
+  flex: 1 0 0;
+  width: 100%;
+  pointer-events: none;
 }
 
 .dialog-layer > [role="dialog"] {
-  margin-block: auto;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  margin-block: 0;
   max-height: min(100%, calc(100dvh - 2rem));
   overflow-y: auto;
   overscroll-behavior: contain;
