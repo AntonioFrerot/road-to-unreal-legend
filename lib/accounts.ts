@@ -749,6 +749,42 @@ export async function listEventBoards() {
   }
 }
 
+export type OverlayPurchaseAlert = {
+  id: string
+  pseudo: string
+  cents: number
+  title: string
+  titles?: string[]
+  createdAt: string
+}
+
+/** Fil d’achats pour l’overlay OBS : à la 1re lecture, pas d’historique, seulement le curseur. */
+export async function listOverlayPurchaseAlerts(cursor: string | null): Promise<{
+  cursor: string
+  items: OverlayPurchaseAlert[]
+}> {
+  const { state } = await load()
+  const ordered = [...state.purchases].sort((left, right) => {
+    const byTime = left.createdAt.localeCompare(right.createdAt)
+    return byTime !== 0 ? byTime : left.id.localeCompare(right.id)
+  })
+  const latest = ordered.at(-1)?.id ?? ""
+  if (!cursor) return { cursor: latest, items: [] }
+
+  const index = ordered.findIndex((purchase) => purchase.id === cursor)
+  if (index === -1) return { cursor: latest, items: [] }
+
+  const items = ordered.slice(index + 1).map((purchase) => ({
+    id: purchase.id,
+    pseudo: purchase.pseudo,
+    cents: purchase.cents,
+    title: purchase.title,
+    ...(purchase.titles && purchase.titles.length > 1 ? { titles: purchase.titles } : {}),
+    createdAt: purchase.createdAt,
+  }))
+  return { cursor: latest || cursor, items }
+}
+
 export async function accountHistory(token: string | undefined) {
   if (!token || token.length < 32) return null
   const { state } = await load()
