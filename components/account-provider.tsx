@@ -231,9 +231,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         onReady={(next) => setAccount(next)}
       />
       {recharge && account ? (
-        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => setRecharge(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="recharge-title" className="recharge-dialog glass-line relative w-full max-w-md rounded-[1.5rem] p-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="recharge-title" className="recharge-dialog glass-line relative m-auto w-full max-w-md rounded-[1.5rem] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs tracking-[0.22em] text-electric uppercase">
@@ -381,10 +381,20 @@ function PurchaseDialog({
     }
     onCommit(title, chosen)
   }
+  function chooseCard(title: string) {
+    onFocus(title)
+    if (!challengeChoosesPlayer(title)) {
+      const already = picks.some((card) => card.title === title)
+      if (!already) onCommit(title, [])
+      return
+    }
+    const chosen = picks.find((card) => card.title === title)?.players ?? drafts[title] ?? []
+    if (chosen.length === 0) setPulse((current) => current + 1)
+  }
   return (
-    <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="achat-title" className="glass-line relative w-full max-w-xl rounded-[1.5rem] p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="achat-title" className="glass-line relative m-auto w-full max-w-xl rounded-[1.5rem] p-6">
         <style>{`
           .fusion-row { display: flex !important; flex-wrap: nowrap !important; gap: 0.85rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 0.45rem 0.35rem 0.9rem; }
           .fusion-card { position: relative; flex: none !important; width: 16.7rem; scroll-snap-align: start; border: 2px solid transparent !important; border-radius: 1.35rem !important; box-shadow: none !important; background: transparent !important; }
@@ -486,7 +496,7 @@ function PurchaseDialog({
               added={addedTitles.includes(title)}
               focused={title === focus}
               players={picks.find((card) => card.title === title)?.players}
-              onChoose={() => onFocus(title)}
+              onChoose={() => chooseCard(title)}
               onAdd={() => tryAdd(title)}
               onRemove={() => onRemove(title)}
             />

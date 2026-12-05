@@ -21,28 +21,37 @@ export function AccountDialog({
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const openedAtRef = useRef(0)
+  const wasOpenRef = useRef(false)
+  const onCloseRef = useRef(onClose)
   const [mode, setMode] = useState<"create" | "login">(initialMode)
   const [pseudo, setPseudo] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
-  const [openedAt, setOpenedAt] = useState(0)
 
   useDialogScrollLock(open)
+  onCloseRef.current = onClose
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      wasOpenRef.current = false
+      return
+    }
+    if (!wasOpenRef.current) {
+      openedAtRef.current = Date.now()
+      wasOpenRef.current = true
+    }
     setMode(initialMode)
-    setOpenedAt(Date.now())
     dialogRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
+      if (event.key === "Escape") onCloseRef.current()
     }
     window.addEventListener("keydown", onKey)
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [open, initialMode, onClose])
+  }, [open, initialMode])
 
   if (!open) return null
 
@@ -51,14 +60,22 @@ export function AccountDialog({
     setError("")
     setPending(true)
     try {
+      // Lire pseudo/mdp depuis le DOM : l’autofill remplit parfois sans déclencher onChange React.
       const form = new FormData(event.currentTarget)
       const typedPseudo = String(form.get("pseudo") ?? pseudo).trim()
       const typedPassword = String(form.get("password") ?? password)
-      const website = String(form.get("website") ?? "")
+      // Honeypot volontairement vide côté client (l’autofill le pollue sinon).
+      const openedAt = openedAtRef.current > 0 ? openedAtRef.current : Date.now() - 1_000
       const response = await fetch(mode === "create" ? "/api/accounts" : "/api/accounts/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pseudo: typedPseudo, password: typedPassword, website, openedAt }),
+        credentials: "same-origin",
+        body: JSON.stringify({
+          pseudo: typedPseudo,
+          password: typedPassword,
+          website: "",
+          openedAt,
+        }),
       })
       const payload = (await response.json()) as { account?: PublicAccount; error?: string }
       if (!response.ok || !payload.account) {
@@ -75,7 +92,7 @@ export function AccountDialog({
   }
 
   return (
-    <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
       <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={onClose} />
       <div
         ref={dialogRef}
@@ -83,7 +100,7 @@ export function AccountDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="glass-line relative w-full max-w-md rounded-[1.5rem] p-6 outline-none"
+        className="glass-line relative m-auto w-full max-w-md rounded-[1.5rem] p-6 outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -122,10 +139,10 @@ export function AccountDialog({
               required
             />
           </div>
-          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
             <label>
-              Site web
-              <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+              Fax
+              <input type="text" name="rtul_hp" tabIndex={-1} autoComplete="off" value="" readOnly />
             </label>
           </div>
           <PasswordField
@@ -150,7 +167,7 @@ export function AccountDialog({
           className="mt-4 text-sm text-white/70 underline-offset-4 hover:text-white hover:underline"
           onClick={() => {
             setMode(mode === "create" ? "login" : "create")
-            setOpenedAt(Date.now())
+            openedAtRef.current = Date.now()
             setError("")
           }}
         >

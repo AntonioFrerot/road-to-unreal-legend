@@ -2,7 +2,14 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
-import { challengeChoosesPlayer, challengeStandsAlone, challenges, purchaseJetons } from "@/config/challenges"
+import {
+  canDefendPurchase,
+  challengeChoosesPlayer,
+  challengeStandsAlone,
+  challenges,
+  defendCostJetons,
+  purchaseJetons,
+} from "@/config/challenges"
 import { wheelPrizes } from "@/config/wheel"
 import {
   deleteAvatarBlob,
@@ -495,8 +502,14 @@ export async function loginAccount(input: { pseudo: unknown; password: unknown }
 
 export async function accountFromSession(token: string | undefined): Promise<PublicAccount | null> {
   if (!token || token.length < 32) return null
-  const { state } = await load()
-  const account = state.accounts.find((item) => item.sessionToken === token)
+  const cached = await load()
+  let account = cached.state.accounts.find((item) => item.sessionToken === token)
+  // Après une connexion sur une autre instance Vercel, le cache mémoire (2 min)
+  // peut encore contenir l’ancien sessionToken : on relit le Blob si besoin.
+  if (!account && cached.remote) {
+    const fresh = await load(true)
+    account = fresh.state.accounts.find((item) => item.sessionToken === token)
+  }
   return account ? present(account) : null
 }
 
@@ -687,11 +700,16 @@ export async function defendPurchase(token: string | undefined, id: string) {
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous pour défendre un événement." }
       const purchase = state.purchases.find((item) => item.id === id)
-      if (!purchase || purchase.defendedAt || purchase.finishedAt) return { ok: false as const, error: "Cet événement n’est plus à venir." }
-      const current = activePurchases(state)[0]
-      if (current?.id === purchase.id) return { ok: false as const, error: "L’événement en cours ne peut pas être défendu." }
+      if (!purchase || purchase.defendedAt || purchase.finishedAt) {
+        return { ok: false as const, error: "Cet événement ne peut plus être défendu." }
+      }
+      const isCurrent = activePurchases(state)[0]?.id === purchase.id
       if (purchase.accountId === account.id) return { ok: false as const, error: "Vous ne pouvez pas défendre votre propre événement." }
-      const defendCents = purchase.cents * 3
+      if (!canDefendPurchase(purchase, isCurrent)) {
+        return { ok: false as const, error: "Cet événement ne peut pas être défendu." }
+      }
+      const defendCents = defendCostJetons(purchase, isCurrent)
+      if (defendCents == null) return { ok: false as const, error: "Cet événement ne peut pas être défendu." }
       if (account.balanceCents < defendCents) {
         return { ok: false as const, error: "Solde insuffisant. Rechargez votre compte pour défendre cet événement." }
       }
@@ -735,13 +753,17 @@ export async function listPurchases(): Promise<PublicPurchase[]> {
   return activePurchases(state).map((purchase) => presentPurchase(state, purchase))
 }
 
+function pastEndedAt(purchase: Purchase) {
+  return purchase.defendedAt ?? purchase.finishedAt ?? ""
+}
+
 export async function listEventBoards() {
   const { state } = await load()
   const active = activePurchases(state).map((purchase) => presentPurchase(state, purchase))
   const past = state.purchases
-    .filter((purchase) => Boolean(purchase.finishedAt) && !purchase.defendedAt)
+    .filter((purchase) => Boolean(purchase.finishedAt) || Boolean(purchase.defendedAt))
     .map((purchase) => presentPurchase(state, purchase))
-    .sort((left, right) => (right.finishedAt ?? "").localeCompare(left.finishedAt ?? ""))
+    .sort((left, right) => pastEndedAt(right).localeCompare(pastEndedAt(left)))
   return {
     current: active[0] ?? null,
     upcoming: active.slice(1),

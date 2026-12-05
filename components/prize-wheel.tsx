@@ -221,9 +221,9 @@ export function PrizeWheel() {
         <span className="wheel-fab-label">La roue</span>
       </button>
       {open ? (
-        <div className="dialog-layer fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="dialog-layer fixed inset-0 z-50 flex overflow-y-auto p-4">
           <button type="button" className="absolute inset-0 bg-[#08080f]/80 backdrop-blur-sm" aria-label="Fermer" onClick={() => !spinning && setOpen(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="roue-title" className="wheel-panel glass-line relative w-full max-w-md rounded-[1.5rem] p-6 text-center">
+          <div role="dialog" aria-modal="true" aria-labelledby="roue-title" className="wheel-panel glass-line relative m-auto w-full max-w-md rounded-[1.5rem] p-6 text-center">
             <div className="flex items-start justify-between gap-4 text-left">
               <div>
                 <p className="text-xs tracking-[0.22em] text-electric uppercase">Un tour toutes les 24 heures</p>

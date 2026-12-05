@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return forbidCrossOrigin()
 
   const ip = clientKey(request)
-  if (!allowRequest(`login-burst:${ip}`, 5, 60_000)) {
+  if (!allowRequest(`login-burst:${ip}`, 12, 60_000)) {
     return tooManyRequests("Trop de tentatives de connexion. Réessayez dans une minute.", 60)
   }
   if (!allowRequest(`login-hour:${ip}`, 30, 3_600_000)) {
@@ -18,11 +18,16 @@ export async function POST(request: Request) {
 
   const body = await readJsonObject(request, 4_000)
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status })
-  if (botTrapFailed(body.value, { minMs: 800 })) {
+  // Délai minimal nul : l’autofill navigateur soumet souvent trop vite sinon.
+  if (botTrapFailed(body.value, { minMs: 0 })) {
     return NextResponse.json({ error: "Pseudo ou mot de passe incorrect." }, { status: 400 })
   }
 
-  const result = await loginAccount({ pseudo: body.value.pseudo, password: body.value.password })
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
-  return withSession(NextResponse.json({ account: result.account }), result.sessionToken)
+  try {
+    const result = await loginAccount({ pseudo: body.value.pseudo, password: body.value.password })
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+    return withSession(NextResponse.json({ account: result.account }), result.sessionToken)
+  } catch {
+    return NextResponse.json({ error: "La connexion a échoué. Réessayez." }, { status: 500 })
+  }
 }
