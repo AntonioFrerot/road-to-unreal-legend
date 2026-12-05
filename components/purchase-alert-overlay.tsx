@@ -20,141 +20,51 @@ function cardLabel(item: AlertItem) {
   return `${titles[0]} + ${titles.length - 1} autres`
 }
 
-let sharedContext: AudioContext | null = null
-let sharedBuffer: AudioBuffer | null = null
-let loadPromise: Promise<AudioBuffer | null> | null = null
-
-function getAudioContext() {
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!AudioCtx) return null
-  if (!sharedContext || sharedContext.state === "closed") {
-    sharedContext = new AudioCtx()
-  }
-  return sharedContext
-}
-
-async function loadAlertBuffer() {
-  if (sharedBuffer) return sharedBuffer
-  if (loadPromise) return loadPromise
-  loadPromise = (async () => {
-    try {
-      const context = getAudioContext()
-      if (!context) return null
-      const response = await fetch(ALERT_SOUND_URL, { cache: "force-cache" })
-      if (!response.ok) return null
-      const raw = await response.arrayBuffer()
-      sharedBuffer = await context.decodeAudioData(raw.slice(0))
-      return sharedBuffer
-    } catch {
-      return null
-    } finally {
-      loadPromise = null
-    }
-  })()
-  return loadPromise
-}
-
-async function unlockAlertAudio() {
-  const context = getAudioContext()
-  if (!context) return false
-  try {
-    if (context.state === "suspended") await context.resume()
-    await loadAlertBuffer()
-    // Micro-bip silencieux pour valider l’autoplay OBS / Chrome.
-    const gain = context.createGain()
-    gain.gain.value = 0.0001
-    const osc = context.createOscillator()
-    osc.connect(gain)
-    gain.connect(context.destination)
-    osc.start()
-    osc.stop(context.currentTime + 0.04)
-    return context.state === "running"
-  } catch {
-    return false
-  }
-}
-
-async function playAlertSound() {
-  try {
-    const context = getAudioContext()
-    if (!context) throw new Error("no-audio")
-    if (context.state === "suspended") await context.resume()
-    const buffer = await loadAlertBuffer()
-    if (buffer && context.state === "running") {
-      const source = context.createBufferSource()
-      const gain = context.createGain()
-      gain.gain.value = 1
-      source.buffer = buffer
-      source.connect(gain)
-      gain.connect(context.destination)
-      source.start(0)
-      return
-    }
-  } catch {
-    // Fallback HTMLAudio ci-dessous.
-  }
-
-  try {
-    const audio = new Audio(ALERT_SOUND_URL)
-    audio.volume = 1
-    await audio.play()
-    return
-  } catch {
-    // Bip de secours si le fichier est inaccessible.
-  }
-
-  try {
-    const context = getAudioContext()
-    if (!context) return
-    if (context.state === "suspended") await context.resume()
-    const osc = context.createOscillator()
-    const gain = context.createGain()
-    osc.type = "triangle"
-    osc.frequency.setValueAtTime(660, context.currentTime)
-    osc.frequency.exponentialRampToValueAtTime(880, context.currentTime + 0.18)
-    gain.gain.setValueAtTime(0.0001, context.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.22, context.currentTime + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.45)
-    osc.connect(gain)
-    gain.connect(context.destination)
-    osc.start()
-    osc.stop(context.currentTime + 0.5)
-  } catch {
-    // Silence si le navigateur bloque encore l’audio.
-  }
-}
-
 export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
   const [current, setCurrent] = useState<AlertItem | null>(null)
   const [visible, setVisible] = useState(false)
-  const [soundReady, setSoundReady] = useState(false)
+  const [needsObsAudio, setNeedsObsAudio] = useState(false)
   const cursorRef = useRef<string | null>(null)
   const queueRef = useRef<AlertItem[]>([])
   const busyRef = useRef(false)
   const hideTimer = useRef<number | null>(null)
-  const soundReadyRef = useRef(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  async function playAlertSound() {
+    const node = audioRef.current
+    try {
+      if (node) {
+        node.pause()
+        node.currentTime = 0
+        node.muted = false
+        node.volume = 1
+        await node.play()
+        setNeedsObsAudio(false)
+        return
+      }
+    } catch {
+      // Essaie un second lecteur ci-dessous.
+    }
+
+    try {
+      const audio = new Audio(ALERT_SOUND_URL)
+      audio.volume = 1
+      audio.muted = false
+      await audio.play()
+      setNeedsObsAudio(false)
+      return
+    } catch {
+      setNeedsObsAudio(true)
+    }
+  }
 
   useEffect(() => {
-    soundReadyRef.current = soundReady
-  }, [soundReady])
-
-  useEffect(() => {
-    void loadAlertBuffer()
-    const tryUnlock = () => {
-      void unlockAlertAudio().then((ok) => {
-        if (ok) setSoundReady(true)
-      })
-    }
-    tryUnlock()
-    const onVisible = () => {
-      if (document.visibilityState === "visible") tryUnlock()
-    }
-    document.addEventListener("visibilitychange", onVisible)
-    window.addEventListener("focus", tryUnlock)
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible)
-      window.removeEventListener("focus", tryUnlock)
-    }
+    const node = audioRef.current
+    if (!node) return
+    node.src = ALERT_SOUND_URL
+    node.preload = "auto"
+    node.volume = 1
+    node.load()
   }, [])
 
   useEffect(() => {
@@ -167,13 +77,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
       busyRef.current = true
       setCurrent(next)
       setVisible(true)
-      if (soundReadyRef.current) void playAlertSound()
-      else void unlockAlertAudio().then((ok) => {
-        if (ok) {
-          setSoundReady(true)
-          void playAlertSound()
-        }
-      })
+      void playAlertSound()
       if (hideTimer.current) window.clearTimeout(hideTimer.current)
       hideTimer.current = window.setTimeout(() => {
         setVisible(false)
@@ -212,14 +116,6 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
     }
   }, [overlayKey])
 
-  async function enableSound() {
-    const ok = await unlockAlertAudio()
-    if (ok) {
-      setSoundReady(true)
-      void playAlertSound()
-    }
-  }
-
   if (!overlayKey) {
     return (
       <div className="overlay-missing-key">
@@ -230,6 +126,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
 
   return (
     <div className="purchase-alert-stage" aria-live="polite">
+      <audio ref={audioRef} src={ALERT_SOUND_URL} preload="auto" playsInline />
       <style>{`
         .overlay-missing-key {
           pointer-events: auto;
@@ -248,25 +145,21 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           padding: 0 2vw 7vh;
           pointer-events: none;
         }
-        .purchase-alert-sound {
-          pointer-events: auto;
+        .purchase-alert-obs-hint {
           position: fixed;
-          top: 50%;
+          top: 1.2rem;
           left: 50%;
-          z-index: 20;
-          transform: translate(-50%, -50%);
-          border: 2px solid rgba(56, 189, 248, 0.85);
-          border-radius: 999px;
-          background: rgba(8, 8, 15, 0.96);
-          color: #fff;
-          padding: 1rem 1.45rem;
-          font: 700 1.05rem/1.25 var(--font-outfit), system-ui, sans-serif;
-          cursor: pointer;
+          z-index: 30;
+          width: min(34rem, 92vw);
+          transform: translateX(-50%);
+          border: 3px solid #fde047;
+          border-radius: 1rem;
+          background: #fde047;
+          color: #111827;
+          padding: 0.95rem 1.1rem;
+          font: 750 0.98rem/1.35 var(--font-outfit), system-ui, sans-serif;
+          text-align: center;
           box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-        }
-        .purchase-alert-sound:hover {
-          border-color: #38bdf8;
-          background: rgba(20, 20, 36, 0.98);
         }
         .purchase-alert {
           width: min(920px, 94vw);
@@ -322,10 +215,10 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           height: 1.15em;
         }
       `}</style>
-      {!soundReady ? (
-        <button type="button" className="purchase-alert-sound" onClick={() => void enableSound()}>
-          Activer le son OBS
-        </button>
+      {needsObsAudio ? (
+        <div className="purchase-alert-obs-hint">
+          Dans OBS : clic droit sur cette source → Propriétés → coche « Contrôler l’audio via OBS », puis OK. Ensuite Actualiser la source.
+        </div>
       ) : null}
       {current ? (
         <div className={`purchase-alert${visible ? " is-on" : ""}`}>
