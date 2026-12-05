@@ -15,8 +15,8 @@ export default function OverlayLayout({ children }: { children: React.ReactNode 
         }
         body > .cosmos,
         body > .skip-link,
-        body > header,
-        body > footer,
+        body header,
+        body footer,
         body .wheel-fab {
           display: none !important;
         }

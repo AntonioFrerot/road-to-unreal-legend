@@ -251,21 +251,22 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
         .purchase-alert-sound {
           pointer-events: auto;
           position: fixed;
-          top: 1.1rem;
+          top: 50%;
           left: 50%;
           z-index: 20;
-          transform: translateX(-50%);
-          border: 1px solid rgba(255, 255, 255, 0.35);
+          transform: translate(-50%, -50%);
+          border: 2px solid rgba(56, 189, 248, 0.85);
           border-radius: 999px;
-          background: rgba(8, 8, 15, 0.92);
+          background: rgba(8, 8, 15, 0.96);
           color: #fff;
-          padding: 0.7rem 1.15rem;
-          font: 700 0.92rem/1.2 var(--font-outfit), system-ui, sans-serif;
+          padding: 1rem 1.45rem;
+          font: 700 1.05rem/1.25 var(--font-outfit), system-ui, sans-serif;
           cursor: pointer;
-          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
         }
         .purchase-alert-sound:hover {
-          border-color: rgba(56, 189, 248, 0.7);
+          border-color: #38bdf8;
+          background: rgba(20, 20, 36, 0.98);
         }
         .purchase-alert {
           width: min(920px, 94vw);

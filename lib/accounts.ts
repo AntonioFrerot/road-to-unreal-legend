@@ -390,8 +390,10 @@ async function update<T>(change: (state: State) => Promise<T> | T) {
   throw new Error("Le compte n’a pas pu être enregistré.")
 }
 
+const siteAdmins = ["Antonio", "AndrewFrerot"] as const
+
 export function isSiteAdmin(pseudo: string) {
-  return pseudo.localeCompare("Antonio", "fr", { sensitivity: "base" }) === 0
+  return siteAdmins.some((admin) => pseudo.localeCompare(admin, "fr", { sensitivity: "base" }) === 0)
 }
 
 export async function adjustJetons(token: string | undefined, pseudo: unknown, amount: unknown, direction: unknown) {

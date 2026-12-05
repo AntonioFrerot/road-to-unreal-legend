@@ -35,7 +35,7 @@ export async function AdminBoard() {
   return (
     <Container className="grid gap-6">
       <div>
-        <p className="text-xs tracking-[0.22em] text-rose-300 uppercase">Réservé à Antonio</p>
+        <p className="text-xs tracking-[0.22em] text-rose-300 uppercase">Réservé aux admins</p>
         <h1 className="font-display mt-2 text-5xl tracking-[0.04em]">COMPTES</h1>
         <p className="mt-3 text-white/65">{accounts.length} compte{accounts.length > 1 ? "s" : ""}</p>
       </div>
