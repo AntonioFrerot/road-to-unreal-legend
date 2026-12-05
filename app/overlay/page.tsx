@@ -3,7 +3,6 @@ import { connection } from "next/server"
 import { PurchaseAlertOverlay } from "@/components/purchase-alert-overlay"
 
 export const instant = false
-export const dynamic = "force-dynamic"
 
 export default function OverlayPage({
   searchParams,
