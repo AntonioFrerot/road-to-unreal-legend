@@ -227,7 +227,7 @@ export function PurchaseHistory({ initial }: { initial: EventBoards }) {
 
   async function confirmDefend() {
     if (!target || !account || account.id === target.accountId) return
-    const cost = defendCost(target)
+    const cost = defendCost(target, Boolean(boards.current && boards.current.id === target.id))
     if (cost == null || account.balanceCents < cost) return
     setDefending(true)
     setError("")
