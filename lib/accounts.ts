@@ -42,6 +42,7 @@ type Purchase = {
   cardPlayers?: CardPlayers[]
   defendedAt?: string
   defenderId?: string
+  defenderPseudo?: string
   /** Jetons payés pour la défense (pour l’alerte OBS). */
   defendCents?: number
   /** Portée au moment de la défense. */
@@ -302,6 +303,11 @@ function normalizeState(value: Partial<State> | null): State {
         else delete purchase.cardPlayers
         if (typeof purchase.defendedAt !== "string") delete purchase.defendedAt
         if (typeof purchase.defenderId !== "string") delete purchase.defenderId
+        if (typeof purchase.defenderPseudo !== "string" || purchase.defenderPseudo.trim().length < 2) {
+          delete purchase.defenderPseudo
+        } else {
+          purchase.defenderPseudo = purchase.defenderPseudo.trim()
+        }
         if (typeof purchase.defendCents !== "number" || !Number.isFinite(purchase.defendCents) || purchase.defendCents < 1) {
           delete purchase.defendCents
         }
@@ -726,6 +732,7 @@ export async function defendPurchase(token: string | undefined, id: string) {
       account.balanceCents -= defendCents
       purchase.defendedAt = new Date().toISOString()
       purchase.defenderId = account.id
+      purchase.defenderPseudo = account.pseudo
       purchase.defendCents = defendCents
       purchase.defendScope = isCurrent ? "current" : "upcoming"
       return { ok: true as const, account: present(account) }
@@ -813,15 +820,15 @@ function buildOverlayAlerts(state: State): OverlayAlert[] {
       ...(purchase.titles && purchase.titles.length > 1 ? { titles: purchase.titles } : {}),
       at: purchase.createdAt,
     })
-    if (!purchase.defendedAt || !purchase.defenderId) continue
-    const defender = state.accounts.find((account) => account.id === purchase.defenderId)
+    if (!purchase.defendedAt || (!purchase.defenderId && !purchase.defenderPseudo)) continue
+    const defender = purchase.defenderId ? state.accounts.find((account) => account.id === purchase.defenderId) : undefined
     const scope = purchase.defendScope === "current" || purchase.defendScope === "upcoming" ? purchase.defendScope : "upcoming"
     const cents = typeof purchase.defendCents === "number" && purchase.defendCents > 0 ? purchase.defendCents : purchase.cents
     alerts.push({
       id: overlayEventKey("defend", purchase.id, purchase.defendedAt),
       type: "defend",
       scope,
-      pseudo: defender?.pseudo ?? "Inconnu",
+      pseudo: purchase.defenderPseudo?.trim() || defender?.pseudo || "Inconnu",
       cents,
       title: purchase.title,
       ...(purchase.titles && purchase.titles.length > 1 ? { titles: purchase.titles } : {}),
@@ -846,10 +853,8 @@ export async function listOverlayPurchaseAlerts(cursor: string | null): Promise<
 
   const index = ordered.findIndex((item) => item.id === cursor)
   if (index === -1) {
-    // Ancien curseur = id d’achat seul : reprendre après le buy correspondant.
-    const legacyBuy = ordered.findIndex((item) => item.type === "purchase" && item.id.startsWith(`buy:${cursor}:`))
-    if (legacyBuy === -1) return { cursor: latest, items: [] }
-    return { cursor: latest || cursor, items: ordered.slice(legacyBuy + 1) }
+    // Curseur inconnu / ancien format : ne pas rejouer l’historique.
+    return { cursor: latest, items: [] }
   }
 
   return { cursor: latest || cursor, items: ordered.slice(index + 1) }

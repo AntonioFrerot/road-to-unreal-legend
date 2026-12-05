@@ -15,9 +15,10 @@ type AlertItem = {
   createdAt?: string
 }
 
-const SOUND_PURCHASE = "/sounds/achat.mp3"
-const SOUND_DEFEND_UPCOMING = "/sounds/defend-upcoming.mp3"
-const SOUND_DEFEND_CURRENT = "/sounds/defend-current.mp3"
+const SOUND_PURCHASE = "/sounds/achat.mp3?v=2"
+const SOUND_DEFEND_UPCOMING = "/sounds/defend-upcoming.mp3?v=2"
+const SOUND_DEFEND_CURRENT = "/sounds/defend-current.mp3?v=2"
+const ALERT_VISIBLE_MS = 10_000
 
 function cardLabel(item: AlertItem) {
   const titles = item.titles && item.titles.length > 1 ? item.titles : [item.title]
@@ -27,15 +28,32 @@ function cardLabel(item: AlertItem) {
 }
 
 function soundForAlert(item: AlertItem) {
-  if (item.type === "defend" && item.scope === "current") return SOUND_DEFEND_CURRENT
-  if (item.type === "defend") return SOUND_DEFEND_UPCOMING
+  const defend = item.type === "defend" || item.id.startsWith("defend:")
+  if (defend && item.scope === "current") return SOUND_DEFEND_CURRENT
+  if (defend) return SOUND_DEFEND_UPCOMING
   return SOUND_PURCHASE
 }
 
-function normalizeAlert(raw: AlertItem): AlertItem {
-  if (raw.type === "purchase" || raw.type === "defend") return raw
-  // Ancien format overlay (achat seul).
-  return { ...raw, type: "purchase" }
+function normalizeAlert(raw: Partial<AlertItem> & { id?: string }): AlertItem {
+  const id = typeof raw.id === "string" ? raw.id : ""
+  const type: AlertItem["type"] =
+    raw.type === "defend" || id.startsWith("defend:") ? "defend" : "purchase"
+  const scope: AlertItem["scope"] =
+    raw.scope === "current" || raw.scope === "upcoming"
+      ? raw.scope
+      : type === "defend"
+        ? "upcoming"
+        : undefined
+  return {
+    id,
+    type,
+    scope,
+    pseudo: typeof raw.pseudo === "string" ? raw.pseudo : "Inconnu",
+    cents: typeof raw.cents === "number" ? raw.cents : 0,
+    title: typeof raw.title === "string" ? raw.title : "",
+    ...(raw.titles && raw.titles.length > 1 ? { titles: raw.titles } : {}),
+    at: typeof raw.at === "string" ? raw.at : raw.createdAt,
+  }
 }
 
 export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
@@ -46,33 +64,17 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
   const queueRef = useRef<AlertItem[]>([])
   const busyRef = useRef(false)
   const hideTimer = useRef<number | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playingRef = useRef<HTMLAudioElement | null>(null)
 
   async function playAlertSound(item: AlertItem) {
     const src = soundForAlert(item)
-    const node = audioRef.current
     try {
-      if (node) {
-        if (node.getAttribute("src") !== src) {
-          node.src = src
-          node.load()
-        }
-        node.pause()
-        node.currentTime = 0
-        node.muted = false
-        node.volume = 1
-        await node.play()
-        setNeedsObsAudio(false)
-        return
-      }
-    } catch {
-      // Essaie un second lecteur.
-    }
-
-    try {
+      playingRef.current?.pause()
       const audio = new Audio(src)
-      audio.volume = 1
+      playingRef.current = audio
+      audio.preload = "auto"
       audio.muted = false
+      audio.volume = 1
       await audio.play()
       setNeedsObsAudio(false)
     } catch {
@@ -81,13 +83,13 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
   }
 
   useEffect(() => {
-    const node = audioRef.current
-    if (!node) return
-    node.preload = "auto"
-    node.volume = 1
     for (const src of [SOUND_PURCHASE, SOUND_DEFEND_UPCOMING, SOUND_DEFEND_CURRENT]) {
       const preload = new Audio(src)
       preload.preload = "auto"
+    }
+    return () => {
+      playingRef.current?.pause()
+      playingRef.current = null
     }
   }, [])
 
@@ -110,7 +112,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           busyRef.current = false
           void showNext()
         }, 420)
-      }, 5_500)
+      }, ALERT_VISIBLE_MS)
     }
 
     async function poll() {
@@ -148,18 +150,17 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
     )
   }
 
-  const isDefend = current?.type === "defend"
+  const isDefend = current?.type === "defend" || Boolean(current?.id.startsWith("defend:"))
   const isCurrentDefend = isDefend && current?.scope === "current"
-  const kicker = isDefend ? (isCurrentDefend ? "Défense · en cours" : "Défense · à venir") : "Nouvelle carte"
+  const kicker = isDefend ? (isCurrentDefend ? "Défense · événement en cours" : "Défense · événement à venir") : "Nouvelle carte"
   const actionLine = isDefend
     ? isCurrentDefend
-      ? "a défendu l’événement en cours pour"
-      : "a défendu l’événement à venir pour"
-    : "a acheté pour"
+      ? "a défendu l’événement en cours"
+      : "a défendu l’événement à venir"
+    : "a acheté"
 
   return (
     <div className="purchase-alert-stage" aria-live="polite">
-      <audio ref={audioRef} preload="auto" playsInline />
       <style>{`
         .overlay-missing-key {
           pointer-events: auto;
@@ -271,9 +272,12 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
             <p className="purchase-alert-kicker">{kicker}</p>
             <p className="purchase-alert-pseudo">{current.pseudo}</p>
             <p className="purchase-alert-line">
-              {actionLine} <JetonAmount count={current.cents} />
+              {actionLine} pour <JetonAmount count={current.cents} />
             </p>
-            <p className="purchase-alert-card-name">{cardLabel(current)}</p>
+            <p className="purchase-alert-card-name">
+              {isDefend ? "Cartes concernées : " : ""}
+              {cardLabel(current)}
+            </p>
           </div>
         </div>
       ) : null}
