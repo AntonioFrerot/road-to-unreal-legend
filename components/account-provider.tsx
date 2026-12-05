@@ -146,10 +146,18 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const existing = picks.find((card) => card.title === focus)
     const base = existing?.players ?? drafts[focus] ?? []
     const players = base.includes(id) ? base.filter((item) => item !== id) : [...base, id]
-    if (existing) {
-      setPicks((current) => current.map((card) => (card.title === focus ? { ...card, players } : card)))
-    }
     setDrafts((current) => ({ ...current, [focus]: players }))
+    if (players.length === 0) {
+      setPicks((current) => current.filter((card) => card.title !== focus))
+      return
+    }
+    setPicks((current) => {
+      if (current.some((card) => card.title === focus)) {
+        return current.map((card) => (card.title === focus ? { ...card, players } : card))
+      }
+      if (challengeStandsAlone(focus) || current.some((card) => challengeStandsAlone(card.title))) return current
+      return [...current, { title: focus, players }]
+    })
   }
 
   async function confirmPurchase() {
@@ -183,12 +191,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       <style>{`
         .jeton-amount {
           align-items: center !important;
-          line-height: inherit !important;
-          vertical-align: middle !important;
+          line-height: 1 !important;
+          vertical-align: -0.12em !important;
         }
         .jeton-icon {
-          align-self: auto !important;
+          align-self: center !important;
           transform: none !important;
+          translate: 0 -0.02em !important;
+        }
+        .player-bonus-hint .jeton-amount {
+          vertical-align: -0.08em !important;
+        }
+        .player-bonus-hint .jeton-icon {
+          width: 1em !important;
+          height: 1em !important;
         }
         .recharge-dialog .jeton-amount {
           align-items: baseline !important;
@@ -286,8 +302,8 @@ function PlayerChoices({ players, onToggle, glow }: { players: PlayerId[]; onTog
           )
         })}
       </div>
-      <p className="mt-3 text-sm text-white/60">
-        Sélectionner les deux ajoute <JetonAmount count={100} /> sur cette carte.
+      <p className="player-bonus-hint mt-3 text-sm text-white/60">
+        Sélectionner les deux ajoute <JetonAmount count={100} />.
       </p>
     </>
   )
@@ -370,13 +386,15 @@ function PurchaseDialog({
           .fusion-face { position: relative; display: block; width: 100%; border: 0; border-radius: calc(1.35rem - 2px); background: transparent; padding: 0; color: inherit; text-align: left; cursor: pointer; outline: none; overflow: hidden; }
           .fusion-check { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 3; display: grid; width: 1.9rem; height: 1.9rem; place-items: center; border-radius: 999px; background: #22c55e; color: #ffffff; pointer-events: none; }
           .fusion-check svg { width: 1.15rem; height: 1.15rem; }
+          .fusion-card-players { position: absolute; top: calc(2.85rem + 3px); left: 0.75rem; z-index: 3; display: flex; align-items: center; pointer-events: none; }
+          .fusion-card-player { display: block; width: 1.485rem !important; height: 1.485rem !important; max-width: none !important; max-height: none !important; border-radius: 50% !important; object-fit: cover !important; border: 1.5px solid rgba(255, 255, 255, 0.88); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); background: rgba(8, 8, 15, 0.55); }
+          .fusion-card-player + .fusion-card-player { margin-left: -0.38rem; }
           .fusion-action { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: inline-flex; align-items: center; gap: 0.35rem; border: 0; border-radius: 999px; padding: 0.42rem 0.75rem; color: #ffffff; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
           .fusion-card.is-selected .fusion-action { left: 3.05rem; }
           .fusion-action svg { width: 0.95rem; height: 0.95rem; }
           .fusion-action.is-add {
             background: linear-gradient(135deg, #a855f7, #8b5cf6 54%, #38bdf8);
             box-shadow: 0 10px 22px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-            animation: add-call 1.2s ease-in-out infinite;
           }
           .fusion-action.is-remove { background: #e11d48; }
           .fusion-stage { display: block; width: 100%; }
@@ -389,6 +407,9 @@ function PurchaseDialog({
             .fusion-card { width: 10.625rem; }
             .fusion-check { top: 0.4rem; left: 0.4rem; width: 1.35rem; height: 1.35rem; }
             .fusion-check svg { width: 0.85rem; height: 0.85rem; }
+            .fusion-card-players { top: calc(1.9rem + 3px); left: 0.4rem; }
+            .fusion-card-player { width: 1.1rem !important; height: 1.1rem !important; }
+            .fusion-card-player + .fusion-card-player { margin-left: -0.3rem; }
             .fusion-action { top: 0.35rem; left: 0.35rem; gap: 0.2rem; padding: 0.22rem 0.42rem; font-size: 0.58rem; }
             .fusion-action svg { width: 0.72rem; height: 0.72rem; }
             .fusion-card.is-selected .fusion-action { left: 1.95rem; }
@@ -415,10 +436,6 @@ function PurchaseDialog({
           @keyframes player-needed {
             0%, 100% { border-color: transparent; box-shadow: none; }
             35%, 65% { border-color: #f5f3ff; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.9); }
-          }
-          @keyframes add-call {
-            0%, 100% { transform: translateY(0); box-shadow: 0 10px 22px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
-            50% { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.5), 0 0 20px rgba(56, 189, 248, 0.46), 0 12px 28px rgba(139, 92, 246, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
           }
           @keyframes player-call {
             0%, 100% { box-shadow: 0 0 0 1px rgba(245, 243, 255, 0.2), 0 0 0 0 rgba(168, 85, 247, 0); }
@@ -461,6 +478,7 @@ function PurchaseDialog({
               title={title}
               added={addedTitles.includes(title)}
               focused={title === focus}
+              players={picks.find((card) => card.title === title)?.players}
               onChoose={() => onFocus(title)}
               onAdd={() => tryAdd(title)}
               onRemove={() => onRemove(title)}

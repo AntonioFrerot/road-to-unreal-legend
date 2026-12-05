@@ -163,6 +163,7 @@ export function ChallengeSelect({
   title,
   added,
   focused,
+  players,
   onChoose,
   onAdd,
   onRemove,
@@ -170,12 +171,14 @@ export function ChallengeSelect({
   title: string
   added: boolean
   focused: boolean
+  players?: Array<"antonio" | "andrew">
   onChoose: () => void
   onAdd: () => void
   onRemove: () => void
 }) {
   const challenge = challenges.find((item) => item.title === title)
   if (!challenge) return null
+  const shownPlayers = added && challengeChoosesPlayer(title) ? [...new Set(players ?? [])].filter((id) => id in PLAYER_PHOTOS) : []
   return (
     <div className={`fusion-card${added ? " is-selected" : ""}${focused ? " is-focused" : ""}`}>
       <button type="button" className="fusion-face" aria-pressed={focused} onClick={onChoose}>
@@ -194,6 +197,13 @@ export function ChallengeSelect({
         {added ? (
           <span className="fusion-check" aria-hidden="true">
             <Check strokeWidth={3} />
+          </span>
+        ) : null}
+        {shownPlayers.length > 0 ? (
+          <span className="fusion-card-players" aria-hidden="true">
+            {shownPlayers.map((id) => (
+              <img key={id} src={PLAYER_PHOTOS[id]} alt="" className="fusion-card-player" />
+            ))}
           </span>
         ) : null}
       </button>
