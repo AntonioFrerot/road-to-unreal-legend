@@ -5,19 +5,37 @@ import { JetonAmount } from "@/components/jeton-amount"
 
 type AlertItem = {
   id: string
+  type: "purchase" | "defend"
+  scope?: "current" | "upcoming"
   pseudo: string
   cents: number
   title: string
   titles?: string[]
+  at?: string
+  createdAt?: string
 }
 
-const ALERT_SOUND_URL = "/sounds/achat.mp3"
+const SOUND_PURCHASE = "/sounds/achat.mp3"
+const SOUND_DEFEND_UPCOMING = "/sounds/defend-upcoming.mp3"
+const SOUND_DEFEND_CURRENT = "/sounds/defend-current.mp3"
 
 function cardLabel(item: AlertItem) {
   const titles = item.titles && item.titles.length > 1 ? item.titles : [item.title]
   if (titles.length === 1) return titles[0]
   if (titles.length === 2) return `${titles[0]} + ${titles[1]}`
   return `${titles[0]} + ${titles.length - 1} autres`
+}
+
+function soundForAlert(item: AlertItem) {
+  if (item.type === "defend" && item.scope === "current") return SOUND_DEFEND_CURRENT
+  if (item.type === "defend") return SOUND_DEFEND_UPCOMING
+  return SOUND_PURCHASE
+}
+
+function normalizeAlert(raw: AlertItem): AlertItem {
+  if (raw.type === "purchase" || raw.type === "defend") return raw
+  // Ancien format overlay (achat seul).
+  return { ...raw, type: "purchase" }
 }
 
 export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
@@ -30,10 +48,15 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
   const hideTimer = useRef<number | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
-  async function playAlertSound() {
+  async function playAlertSound(item: AlertItem) {
+    const src = soundForAlert(item)
     const node = audioRef.current
     try {
       if (node) {
+        if (node.getAttribute("src") !== src) {
+          node.src = src
+          node.load()
+        }
         node.pause()
         node.currentTime = 0
         node.muted = false
@@ -43,16 +66,15 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
         return
       }
     } catch {
-      // Essaie un second lecteur ci-dessous.
+      // Essaie un second lecteur.
     }
 
     try {
-      const audio = new Audio(ALERT_SOUND_URL)
+      const audio = new Audio(src)
       audio.volume = 1
       audio.muted = false
       await audio.play()
       setNeedsObsAudio(false)
-      return
     } catch {
       setNeedsObsAudio(true)
     }
@@ -61,10 +83,12 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
   useEffect(() => {
     const node = audioRef.current
     if (!node) return
-    node.src = ALERT_SOUND_URL
     node.preload = "auto"
     node.volume = 1
-    node.load()
+    for (const src of [SOUND_PURCHASE, SOUND_DEFEND_UPCOMING, SOUND_DEFEND_CURRENT]) {
+      const preload = new Audio(src)
+      preload.preload = "auto"
+    }
   }, [])
 
   useEffect(() => {
@@ -77,7 +101,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
       busyRef.current = true
       setCurrent(next)
       setVisible(true)
-      void playAlertSound()
+      void playAlertSound(next)
       if (hideTimer.current) window.clearTimeout(hideTimer.current)
       hideTimer.current = window.setTimeout(() => {
         setVisible(false)
@@ -86,7 +110,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           busyRef.current = false
           void showNext()
         }, 420)
-      }, 5_000)
+      }, 5_500)
     }
 
     async function poll() {
@@ -99,7 +123,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
         const payload = (await response.json()) as { cursor?: string; items?: AlertItem[] }
         if (typeof payload.cursor === "string") cursorRef.current = payload.cursor
         if (Array.isArray(payload.items) && payload.items.length > 0) {
-          queueRef.current.push(...payload.items)
+          queueRef.current.push(...payload.items.map(normalizeAlert))
           void showNext()
         }
       } catch {
@@ -124,9 +148,18 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
     )
   }
 
+  const isDefend = current?.type === "defend"
+  const isCurrentDefend = isDefend && current?.scope === "current"
+  const kicker = isDefend ? (isCurrentDefend ? "Défense · en cours" : "Défense · à venir") : "Nouvelle carte"
+  const actionLine = isDefend
+    ? isCurrentDefend
+      ? "a défendu l’événement en cours pour"
+      : "a défendu l’événement à venir pour"
+    : "a acheté pour"
+
   return (
     <div className="purchase-alert-stage" aria-live="polite">
-      <audio ref={audioRef} src={ALERT_SOUND_URL} preload="auto" playsInline />
+      <audio ref={audioRef} preload="auto" playsInline />
       <style>{`
         .overlay-missing-key {
           pointer-events: auto;
@@ -183,6 +216,14 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
           color: #fff;
           text-align: center;
         }
+        .purchase-alert-card.is-defend-upcoming {
+          background:
+            linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(14, 165, 233, 0.78) 55%, rgba(8, 8, 15, 0.92));
+        }
+        .purchase-alert-card.is-defend-current {
+          background:
+            linear-gradient(135deg, rgba(251, 146, 60, 0.95), rgba(239, 68, 68, 0.8) 55%, rgba(8, 8, 15, 0.92));
+        }
         .purchase-alert-kicker {
           font-size: 0.78rem;
           letter-spacing: 0.22em;
@@ -222,11 +263,15 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
       ) : null}
       {current ? (
         <div className={`purchase-alert${visible ? " is-on" : ""}`}>
-          <div className="purchase-alert-card">
-            <p className="purchase-alert-kicker">Nouvelle carte</p>
+          <div
+            className={`purchase-alert-card${
+              isDefend ? (isCurrentDefend ? " is-defend-current" : " is-defend-upcoming") : ""
+            }`}
+          >
+            <p className="purchase-alert-kicker">{kicker}</p>
             <p className="purchase-alert-pseudo">{current.pseudo}</p>
             <p className="purchase-alert-line">
-              a acheté pour <JetonAmount count={current.cents} />
+              {actionLine} <JetonAmount count={current.cents} />
             </p>
             <p className="purchase-alert-card-name">{cardLabel(current)}</p>
           </div>
