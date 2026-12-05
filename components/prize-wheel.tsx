@@ -112,7 +112,7 @@ export function PrizeWheel() {
   async function spin() {
     if (spinning) return
     if (!account) {
-      openAuth()
+      openAuth(undefined, "create")
       return
     }
     setSpinning(true)
@@ -163,7 +163,7 @@ export function PrizeWheel() {
   }
 
   let buttonLabel = "Tourner"
-  if (!account) buttonLabel = "Se connecter"
+  if (!account) buttonLabel = "Créer un compte"
   else if (spinning) buttonLabel = "La roue tourne"
   else if (!account.hasDonated) buttonLabel = "Un don requis"
   else if (wait) buttonLabel = `Dans ${wait}`
@@ -297,7 +297,18 @@ export function PrizeWheel() {
               </p>
             ) : null}
             {account && account.hasDonated && wait ? <p className="mt-3 text-sm text-white/75">Prochain tour dans {wait}.</p> : null}
-            {!account ? <p className="mt-3 text-sm text-white/75">Connectez-vous ou créez un compte pour tourner la roue.</p> : null}
+            {!account ? (
+              <p className="mt-3 text-sm text-white/75">
+                <button type="button" className="text-electric underline underline-offset-4" onClick={() => openAuth(undefined, "login")}>
+                  Connectez-vous
+                </button>{" "}
+                ou{" "}
+                <button type="button" className="text-electric underline underline-offset-4" onClick={() => openAuth(undefined, "create")}>
+                  créez un compte
+                </button>{" "}
+                pour tourner la roue.
+              </p>
+            ) : null}
             {won !== null ? (
               <p className="mt-3 text-lg text-white">
                 Vous gagnez <JetonAmount count={won} />.

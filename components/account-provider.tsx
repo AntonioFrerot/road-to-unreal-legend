@@ -17,12 +17,14 @@ const PLAYERS: { id: PlayerId; name: string; photo: string }[] = [
   { id: "andrew", name: "Andrew", photo: "/channels/andrewfrerot.png" },
 ]
 
+type AuthMode = "create" | "login"
+
 type AccountContextValue = {
   account: PublicAccount | null
   ready: boolean
   refresh: () => Promise<void>
   replaceAccount: (account: PublicAccount) => void
-  openAuth: (challenge?: ChallengeChoice) => void
+  openAuth: (challenge?: ChallengeChoice, mode?: AuthMode) => void
   openRecharge: () => void
   openPurchase: (challenge: ChallengeChoice) => void
 }
@@ -41,6 +43,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<PublicAccount | null>(null)
   const [ready, setReady] = useState(false)
   const [auth, setAuth] = useState<ChallengeChoice | null | false>(false)
+  const [authMode, setAuthMode] = useState<AuthMode>("create")
   const [recharge, setRecharge] = useState(false)
   const [purchase, setPurchase] = useState<ChallengeChoice | null>(null)
   const [picks, setPicks] = useState<CardPick[]>([])
@@ -79,12 +82,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer)
   }, [])
 
-  function openAuth(challenge?: ChallengeChoice) {
+  function openAuth(challenge?: ChallengeChoice, mode: AuthMode = "create") {
+    setAuthMode(mode)
     setAuth(challenge ?? null)
   }
 
   function openRecharge() {
     if (!account) {
+      setAuthMode("create")
       setAuth(null)
       return
     }
@@ -93,6 +98,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   function openPurchase(challenge: ChallengeChoice) {
     if (!account) {
+      setAuthMode("create")
       setAuth(challenge)
       return
     }
@@ -220,6 +226,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       <AccountDialog
         open={auth !== false}
         challenge={auth || null}
+        initialMode={authMode}
         onClose={() => setAuth(false)}
         onReady={(next) => setAccount(next)}
       />

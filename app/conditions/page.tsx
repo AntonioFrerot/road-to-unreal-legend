@@ -8,7 +8,7 @@ export default function ContributionTermsPage() {
     <LegalPage title="CONTRIBUTIONS">
       <p>
         Une contribution est volontaire. Elle est faite à titre de don à l’événement Road to Unreal
-        Legend. Elle n’achète aucun bien, aucun grade Fortnite et aucun avantage auprès d’Epic Games.
+        Legend. Elle n’achète aucun bien ni aucun grade Fortnite.
       </p>
       <p>
         Le site peut offrir des jetons en remerciement des dons confirmés. Ces jetons constituent un
@@ -21,8 +21,8 @@ export default function ContributionTermsPage() {
         de jetons peut échouer, être retardée ou partielle.
       </p>
       <p>
-        Le paiement n’est pris en compte qu’après confirmation technique côté serveur. L’arrivée sur
-        une page de retour, à elle seule, ne suffit pas à valider un don.
+        Le don n’est pris en compte qu’après confirmation technique côté serveur. L’arrivée sur une
+        page de retour, à elle seule, ne suffit pas à valider un don.
       </p>
       <p>
         Les jetons n’ont pas de valeur monétaire, ne sont pas échangeables contre de l’argent, et ne

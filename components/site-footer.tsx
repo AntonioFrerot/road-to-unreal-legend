@@ -21,7 +21,7 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-3xl tracking-[0.08em]">ROAD TO UNREAL LEGEND</p>
           <p className="mt-4 max-w-sm text-sm leading-6 text-white/62">
-            Événement communautaire indépendant, non affilié à Epic{"\u00A0"}Games.
+            Événement communautaire.
           </p>
           <div className="mt-5 flex flex-col gap-2">
             <TwitchWatchButton

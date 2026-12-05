@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import { useAccount } from "@/components/account-provider"
+import { PasswordField } from "@/components/password-field"
 import { Container } from "@/components/ui"
 import { JetonAmount } from "@/components/jeton-amount"
 import type { PublicAccount } from "@/lib/public-account"
@@ -180,14 +181,22 @@ export function ProfilePanel() {
       </form>
 
       <form className="mt-8" onSubmit={changePassword}>
-        <label className="block text-sm text-white/70">
-          Mot de passe actuel
-          <input className="field mt-2" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
-        </label>
-        <label className="mt-4 block text-sm text-white/70">
-          Nouveau mot de passe
-          <input className="field mt-2" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required />
-        </label>
+        <PasswordField
+          label="Mot de passe actuel"
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(event) => setCurrentPassword(event.target.value)}
+          required
+        />
+        <PasswordField
+          className="mt-4"
+          label="Nouveau mot de passe"
+          autoComplete="new-password"
+          minLength={8}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+        />
         <button type="submit" className="btn btn-quiet mt-3 min-h-10 px-4" disabled={busy}>
           Changer le mot de passe
         </button>

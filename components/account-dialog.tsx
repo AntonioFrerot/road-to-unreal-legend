@@ -3,22 +3,25 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { X } from "lucide-react"
 import { useDialogScrollLock } from "@/components/dialog-scroll-lock"
+import { PasswordField } from "@/components/password-field"
 import type { PublicAccount } from "@/lib/public-account"
 
 export function AccountDialog({
   open,
   challenge,
+  initialMode = "create",
   onClose,
   onReady,
 }: {
   open: boolean
   challenge?: { title: string; cents: number } | null
+  initialMode?: "create" | "login"
   onClose: () => void
   onReady: (account: PublicAccount) => void
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
-  const [mode, setMode] = useState<"create" | "login">("create")
+  const [mode, setMode] = useState<"create" | "login">(initialMode)
   const [pseudo, setPseudo] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -29,6 +32,7 @@ export function AccountDialog({
 
   useEffect(() => {
     if (!open) return
+    setMode(initialMode)
     setOpenedAt(Date.now())
     dialogRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
@@ -38,7 +42,7 @@ export function AccountDialog({
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [open, onClose])
+  }, [open, initialMode, onClose])
 
   if (!open) return null
 
@@ -99,9 +103,12 @@ export function AccountDialog({
           </button>
         </div>
         <form className="mt-6" onSubmit={submit}>
-          <label className="block text-sm text-white/70">
-            Pseudo
+          <div>
+            <label className="block text-sm text-white/70" htmlFor="account-pseudo">
+              Pseudo
+            </label>
             <input
+              id="account-pseudo"
               className="field mt-2"
               name="pseudo"
               autoComplete="username"
@@ -114,30 +121,25 @@ export function AccountDialog({
               onChange={(event) => setPseudo(event.target.value)}
               required
             />
-          </label>
+          </div>
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
             <label>
               Site web
               <input type="text" name="website" tabIndex={-1} autoComplete="off" />
             </label>
           </div>
-          <label className="mt-4 block text-sm text-white/70">
-            Mot de passe
-            <input
-              className="field mt-2"
-              type="password"
-              name="password"
-              autoComplete={mode === "create" ? "new-password" : "current-password"}
-              autoCapitalize="none"
-              autoCorrect="off"
-              enterKeyHint="done"
-              minLength={8}
-              maxLength={72}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
+          <PasswordField
+            className="mt-4"
+            label="Mot de passe"
+            name="password"
+            autoComplete={mode === "create" ? "new-password" : "current-password"}
+            enterKeyHint="done"
+            minLength={8}
+            maxLength={72}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
           {error ? <p className="mt-4 text-sm text-white">{error}</p> : null}
           <button type="submit" className="btn btn-primary mt-6 w-full" disabled={pending}>
             {pending ? "Patientez…" : mode === "create" ? "Créer le compte" : "Se connecter"}
