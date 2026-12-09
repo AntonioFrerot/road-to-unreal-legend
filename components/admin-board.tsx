@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { connection } from "next/server"
 import { AdminGrant } from "@/components/admin-grant"
 import { AdminObsToggle } from "@/components/admin-obs-toggle"
+import { AdminWheelToggle } from "@/components/admin-wheel-toggle"
 import { JetonAmount } from "@/components/jeton-amount"
 import { Container } from "@/components/ui"
 import { loadAdminBoard, type AdminPurchase } from "@/lib/admin"
@@ -32,7 +33,7 @@ export async function AdminBoard() {
       </Container>
     )
   }
-  const { accounts, obsOverlayEnabled } = board
+  const { accounts, obsOverlayEnabled, wheelEnabled } = board
 
   return (
     <Container className="grid gap-6">
@@ -42,6 +43,7 @@ export async function AdminBoard() {
         <p className="mt-3 text-white/65">{accounts.length} compte{accounts.length > 1 ? "s" : ""}</p>
       </div>
       <AdminObsToggle enabled={obsOverlayEnabled} />
+      <AdminWheelToggle enabled={wheelEnabled} />
       <AdminGrant />
       {accounts.map((account) => (
         <article key={account.id} className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-5 sm:p-6">

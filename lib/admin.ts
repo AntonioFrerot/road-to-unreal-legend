@@ -37,6 +37,7 @@ function sameName(left: string, right: string) {
 export async function loadAdminBoard(token: string | undefined): Promise<{
   accounts: AdminAccount[]
   obsOverlayEnabled: boolean
+  wheelEnabled: boolean
 } | null> {
   const snapshot = await adminSnapshot(token)
   if (!snapshot) return null
@@ -78,5 +79,9 @@ export async function loadAdminBoard(token: string | undefined): Promise<{
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
     return { ...account, recharges, purchases }
   })
-  return { accounts, obsOverlayEnabled: snapshot.obsOverlayEnabled !== false }
+  return {
+    accounts,
+    obsOverlayEnabled: snapshot.obsOverlayEnabled !== false,
+    wheelEnabled: snapshot.wheelEnabled !== false,
+  }
 }

@@ -22,6 +22,7 @@ type AuthMode = "create" | "login"
 type AccountContextValue = {
   account: PublicAccount | null
   ready: boolean
+  wheelEnabled: boolean
   refresh: () => Promise<void>
   replaceAccount: (account: PublicAccount) => void
   openAuth: (challenge?: ChallengeChoice, mode?: AuthMode) => void
@@ -41,6 +42,7 @@ type CardPick = { title: string; players: PlayerId[] }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<PublicAccount | null>(null)
+  const [wheelEnabled, setWheelEnabled] = useState(true)
   const [ready, setReady] = useState(false)
   const [auth, setAuth] = useState<ChallengeChoice | null | false>(false)
   const [authMode, setAuthMode] = useState<AuthMode>("create")
@@ -66,9 +68,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     try {
       const response = await fetch("/api/session", { cache: "no-store" })
       if (!response.ok || generation !== refreshGeneration.current) return
-      const payload = (await response.json()) as { account: PublicAccount | null }
+      const payload = (await response.json()) as { account: PublicAccount | null; wheelEnabled?: boolean }
       if (generation !== refreshGeneration.current) return
       setAccount(payload.account)
+      if (typeof payload.wheelEnabled === "boolean") setWheelEnabled(payload.wheelEnabled)
     } catch {
       // Le prochain passage réessaiera.
     } finally {
@@ -192,7 +195,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AccountContext.Provider value={{ account, ready, refresh, replaceAccount, openAuth, openRecharge, openPurchase }}>
+    <AccountContext.Provider
+      value={{ account, ready, wheelEnabled, refresh, replaceAccount, openAuth, openRecharge, openPurchase }}
+    >
       <style>{`
         .jeton-amount {
           align-items: center !important;
@@ -219,6 +224,73 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         .recharge-dialog .jeton-icon {
           align-self: center !important;
           transform: translateY(-0.2em) !important;
+        }
+        @keyframes recharge-important-blink {
+          0%,
+          100% {
+            border-color: #fb7185;
+            box-shadow: 0 0 0 0 #fb7185, 0 0 18px rgba(251, 113, 133, 0.65);
+          }
+          50% {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 22px rgba(255, 255, 255, 0.55);
+          }
+        }
+        .recharge-important {
+          border: 3px solid #fb7185 !important;
+          background: rgba(251, 113, 133, 0.22) !important;
+          animation: recharge-important-blink 0.7s steps(2, end) infinite !important;
+        }
+        @keyframes recharge-pseudo-rainbow {
+          0% {
+            color: #ff0040;
+            text-shadow: 0 0 8px #ff0040;
+          }
+          16% {
+            color: #ff8c00;
+            text-shadow: 0 0 8px #ff8c00;
+          }
+          33% {
+            color: #ffe600;
+            text-shadow: 0 0 8px #ffe600;
+          }
+          50% {
+            color: #22c55e;
+            text-shadow: 0 0 8px #22c55e;
+          }
+          66% {
+            color: #38bdf8;
+            text-shadow: 0 0 8px #38bdf8;
+          }
+          83% {
+            color: #a855f7;
+            text-shadow: 0 0 8px #a855f7;
+          }
+          100% {
+            color: #ff0040;
+            text-shadow: 0 0 8px #ff0040;
+          }
+        }
+        @keyframes recharge-pseudo-wave {
+          0%,
+          60%,
+          100% {
+            transform: translateY(0);
+          }
+          30% {
+            transform: translateY(-0.18em);
+          }
+        }
+        .recharge-pseudo {
+          display: inline-flex;
+          font-weight: 900;
+          white-space: pre;
+        }
+        .recharge-pseudo-letter {
+          display: inline-block;
+          animation:
+            recharge-pseudo-rainbow 3.6s linear infinite,
+            recharge-pseudo-wave 1.4s ease-in-out infinite;
         }
       `}</style>
       {children}
@@ -247,9 +319,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
                 <span className="sr-only">Fermer</span>
               </button>
             </div>
-            <p className="mt-4 text-sm leading-6 text-white/75">
-              Faites un don avec exactement le pseudo <strong className="text-white">{account.pseudo}</strong>. Le montant reçu est ajouté à votre solde.
-            </p>
+            <div className="recharge-important mt-4 rounded-2xl px-4 py-3 text-center uppercase tracking-[0.04em]">
+              <p className="text-xs font-extrabold tracking-[0.22em] text-rose-100">Très important</p>
+              <p className="mt-2 text-sm leading-6 font-bold text-white">
+                Faites un don avec exactement le pseudo{" "}
+                <span className="recharge-pseudo" aria-label={account.pseudo}>
+                  {Array.from(account.pseudo).map((letter, index) => (
+                    <span
+                      key={`${letter}-${index}`}
+                      className="recharge-pseudo-letter"
+                      style={{ animationDelay: `${index * 0.12}s, ${index * 0.12}s` }}
+                      aria-hidden="true"
+                    >
+                      {letter}
+                    </span>
+                  ))}
+                </span>
+                .
+              </p>
+            </div>
             <p className="mt-3 text-lg text-white">
               1 € = <JetonAmount count={100} />.
             </p>

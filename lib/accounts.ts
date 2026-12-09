@@ -286,10 +286,12 @@ type State = {
   credited: string[]
   /** Alertes OBS (polling overlay). true par défaut. */
   obsOverlayEnabled: boolean
+  /** Roue des jetons. true par défaut. */
+  wheelEnabled: boolean
 }
 
 function emptyState(): State {
-  return { accounts: [], purchases: [], credited: [], obsOverlayEnabled: true }
+  return { accounts: [], purchases: [], credited: [], obsOverlayEnabled: true, wheelEnabled: true }
 }
 
 function normalizeState(value: Partial<State> | null): State {
@@ -341,6 +343,7 @@ function normalizeState(value: Partial<State> | null): State {
     purchases,
     credited,
     obsOverlayEnabled: value?.obsOverlayEnabled !== false,
+    wheelEnabled: value?.wheelEnabled !== false,
   }
 }
 
@@ -688,6 +691,9 @@ export async function buyCard(token: string | undefined, cardsInput: unknown) {
 export async function spinWheel(token: string | undefined) {
   return exclusive(() =>
     update((state) => {
+      if (!state.wheelEnabled) {
+        return { ok: false as const, error: "La roue est temporairement désactivée." }
+      }
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous ou créez un compte pour tourner la roue." }
       if (!account.hasDonated) {
@@ -880,6 +886,24 @@ export async function setObsOverlayEnabled(token: string | undefined, enabled: b
   )
 }
 
+export async function setWheelEnabled(token: string | undefined, enabled: boolean) {
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account || !isSiteAdmin(account.pseudo)) {
+        return { ok: false as const, error: "Cette action est réservée." }
+      }
+      state.wheelEnabled = enabled
+      return { ok: true as const, wheelEnabled: state.wheelEnabled }
+    }),
+  )
+}
+
+export async function getWheelEnabled() {
+  const { state } = await load()
+  return state.wheelEnabled !== false
+}
+
 export async function accountHistory(token: string | undefined) {
   if (!token || token.length < 32) return null
   const { state } = await load()
@@ -933,6 +957,7 @@ export async function adminSnapshot(token: string | undefined) {
   if (!current || !isSiteAdmin(current.pseudo)) return null
   return {
     obsOverlayEnabled: state.obsOverlayEnabled !== false,
+    wheelEnabled: state.wheelEnabled !== false,
     accounts: state.accounts
       .map((account) => ({
         id: account.id,

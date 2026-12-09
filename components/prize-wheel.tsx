@@ -79,7 +79,7 @@ function delayLabel(iso: string, now: number) {
 }
 
 export function PrizeWheel() {
-  const { account, openAuth, openRecharge, refresh } = useAccount()
+  const { account, openAuth, openRecharge, refresh, wheelEnabled } = useAccount()
   const [open, setOpen] = useState(false)
   const [spinning, setSpinning] = useState(false)
   const [won, setWon] = useState<number | null>(null)
@@ -124,7 +124,7 @@ export function PrizeWheel() {
   }
 
   async function spin() {
-    if (spinning) return
+    if (spinning || !wheelEnabled) return
     if (!account) {
       openAuth(undefined, "create")
       return
@@ -178,7 +178,8 @@ export function PrizeWheel() {
   }
 
   let buttonLabel = "Tourner"
-  if (!account) buttonLabel = "Créer un compte"
+  if (!wheelEnabled) buttonLabel = "Roue désactivée"
+  else if (!account) buttonLabel = "Créer un compte"
   else if (spinning) buttonLabel = "La roue tourne"
   else if (!account.hasDonated) buttonLabel = "Un don requis"
   else if (wait) buttonLabel = `Dans ${wait}`
@@ -292,8 +293,9 @@ export function PrizeWheel() {
             <button
               type="button"
               className="btn btn-primary mt-5 w-full"
-              disabled={spinning || (locked && !needsDonation)}
+              disabled={!wheelEnabled || spinning || (locked && !needsDonation)}
               onClick={() => {
+                if (!wheelEnabled) return
                 if (needsDonation) {
                   openRecharge()
                   return
@@ -303,7 +305,10 @@ export function PrizeWheel() {
             >
               {buttonLabel}
             </button>
-            {account && !account.hasDonated ? (
+            {!wheelEnabled ? (
+              <p className="mt-3 text-sm text-white/75">La roue est temporairement désactivée.</p>
+            ) : null}
+            {wheelEnabled && account && !account.hasDonated ? (
               <p className="mt-3 text-sm leading-6 text-white/75">
                 Faites un don avec votre pseudo <strong className="text-white">{account.pseudo}</strong> pour débloquer un tour toutes les 24 heures.{" "}
                 <button type="button" className="text-electric underline" onClick={openRecharge}>
@@ -311,8 +316,10 @@ export function PrizeWheel() {
                 </button>
               </p>
             ) : null}
-            {account && account.hasDonated && wait ? <p className="mt-3 text-sm text-white/75">Prochain tour dans {wait}.</p> : null}
-            {!account ? (
+            {wheelEnabled && account && account.hasDonated && wait ? (
+              <p className="mt-3 text-sm text-white/75">Prochain tour dans {wait}.</p>
+            ) : null}
+            {wheelEnabled && !account ? (
               <p className="mt-3 text-sm text-white/75">
                 <button type="button" className="text-electric underline underline-offset-4" onClick={() => openAuth(undefined, "login")}>
                   Connectez-vous
