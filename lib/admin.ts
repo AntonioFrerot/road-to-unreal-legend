@@ -34,7 +34,10 @@ function sameName(left: string, right: string) {
   return left.localeCompare(right, "fr", { sensitivity: "base" }) === 0
 }
 
-export async function loadAdminBoard(token: string | undefined): Promise<AdminAccount[] | null> {
+export async function loadAdminBoard(token: string | undefined): Promise<{
+  accounts: AdminAccount[]
+  obsOverlayEnabled: boolean
+} | null> {
   const snapshot = await adminSnapshot(token)
   if (!snapshot) return null
 
@@ -61,7 +64,7 @@ export async function loadAdminBoard(token: string | undefined): Promise<AdminAc
   }
 
   const seen = new Set<string>()
-  return snapshot.accounts.map((account) => {
+  const accounts = snapshot.accounts.map((account) => {
     const recharges = donations
       .filter((donation) => {
         if (seen.has(donation.id) || sameName(donation.name, "Anonyme") || !sameName(donation.name, account.pseudo)) return false
@@ -75,4 +78,5 @@ export async function loadAdminBoard(token: string | undefined): Promise<AdminAc
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
     return { ...account, recharges, purchases }
   })
+  return { accounts, obsOverlayEnabled: snapshot.obsOverlayEnabled !== false }
 }

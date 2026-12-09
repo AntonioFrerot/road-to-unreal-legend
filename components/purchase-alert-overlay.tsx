@@ -95,6 +95,7 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
 
   useEffect(() => {
     let stopped = false
+    let timer: number | null = null
 
     async function showNext() {
       if (busyRef.current || stopped) return
@@ -115,6 +116,14 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
       }, ALERT_VISIBLE_MS)
     }
 
+    function stopPolling() {
+      stopped = true
+      if (timer != null) {
+        window.clearInterval(timer)
+        timer = null
+      }
+    }
+
     async function poll() {
       if (stopped || !overlayKey) return
       try {
@@ -122,7 +131,11 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
         if (cursorRef.current) params.set("cursor", cursorRef.current)
         const response = await fetch(`/api/overlay/purchases?${params}`, { cache: "no-store" })
         if (!response.ok) return
-        const payload = (await response.json()) as { cursor?: string; items?: AlertItem[] }
+        const payload = (await response.json()) as { cursor?: string; items?: AlertItem[]; disabled?: boolean }
+        if (payload.disabled) {
+          stopPolling()
+          return
+        }
         if (typeof payload.cursor === "string") cursorRef.current = payload.cursor
         if (Array.isArray(payload.items) && payload.items.length > 0) {
           queueRef.current.push(...payload.items.map(normalizeAlert))
@@ -134,10 +147,9 @@ export function PurchaseAlertOverlay({ overlayKey }: { overlayKey: string }) {
     }
 
     void poll()
-    const timer = window.setInterval(() => void poll(), 2_500)
+    timer = window.setInterval(() => void poll(), 2_500)
     return () => {
-      stopped = true
-      window.clearInterval(timer)
+      stopPolling()
       if (hideTimer.current) window.clearTimeout(hideTimer.current)
     }
   }, [overlayKey])

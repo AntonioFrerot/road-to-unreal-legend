@@ -81,21 +81,35 @@ function delayLabel(iso: string, now: number) {
 export function PrizeWheel() {
   const { account, openAuth, openRecharge, refresh } = useAccount()
   const [open, setOpen] = useState(false)
-  const [rotation, setRotation] = useState(0)
-  const rotationRef = useRef(0)
   const [spinning, setSpinning] = useState(false)
   const [won, setWon] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [now, setNow] = useState<number | null>(null)
+  const rotationRef = useRef(0)
+  const rotorRef = useRef<SVGGElement | null>(null)
+  const frameRef = useRef<number | null>(null)
   useDialogScrollLock(open)
+
+  function applyRotation(angle: number) {
+    rotationRef.current = angle
+    const node = rotorRef.current
+    if (node) node.setAttribute("transform", `rotate(${angle} ${CX} ${CY})`)
+  }
 
   useEffect(() => {
     if (!open) return
+    applyRotation(rotationRef.current)
     const tick = () => setNow(Date.now())
     tick()
     const timer = window.setInterval(tick, 30_000)
     return () => window.clearInterval(timer)
   }, [open])
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current != null) window.cancelAnimationFrame(frameRef.current)
+    }
+  }, [])
 
   const wait = account?.nextSpinAt && now != null ? delayLabel(account.nextSpinAt, now) : null
   const needsDonation = Boolean(account && !account.hasDonated)
@@ -133,29 +147,30 @@ export function PrizeWheel() {
       const from = rotationRef.current
       const target = Math.floor(from / 360) * 360 + 360 * 6 + landing
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      void refresh()
       if (reduce) {
-        rotationRef.current = target
-        setRotation(target)
+        applyRotation(target)
         setWon(jetons)
         setSpinning(false)
+        void refresh()
         return
       }
+      const duration = 5200
       const started = performance.now()
       const frame = (time: number) => {
-        const progress = Math.min(1, (time - started) / 4600)
+        const progress = Math.min(1, (time - started) / duration)
         const eased = 1 - (1 - progress) ** 3
-        const angle = from + (target - from) * eased
-        rotationRef.current = angle
-        setRotation(angle)
+        applyRotation(from + (target - from) * eased)
         if (progress < 1) {
-          requestAnimationFrame(frame)
+          frameRef.current = requestAnimationFrame(frame)
           return
         }
+        frameRef.current = null
+        applyRotation(target)
         setWon(jetons)
         setSpinning(false)
+        void refresh()
       }
-      requestAnimationFrame(frame)
+      frameRef.current = requestAnimationFrame(frame)
     } catch {
       setError("La roue n’a pas tourné. Réessayez.")
       setSpinning(false)
@@ -257,7 +272,7 @@ export function PrizeWheel() {
                 </defs>
                 <circle cx={CX} cy={CY} r="116" fill="none" stroke="url(#wheel-rim)" strokeWidth="7" />
                 <circle cx={CX} cy={CY} r="110.5" fill="none" stroke="rgba(8,8,15,0.85)" strokeWidth="3" />
-                <g className="wheel-rotor" style={{ transform: `rotate(${rotation}deg)` }}>
+                <g ref={rotorRef} className="wheel-rotor" transform={`rotate(0 ${CX} ${CY})`}>
                   {wheelPrizes.map((prize, index) => {
                     const mid = index * SLICE + SLICE / 2
                     return (

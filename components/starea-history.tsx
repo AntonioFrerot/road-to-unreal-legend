@@ -197,16 +197,14 @@ export function PurchaseHistory({ initial }: { initial: EventBoards }) {
           })
         }
       } catch {
-        // Le prochain passage réessaiera.
+        // Ignoré : un rechargement de page récupérera l’état.
       }
     }
-    void load()
-    const timer = window.setInterval(load, 12_000)
+    // Pas de polling : mise à jour seulement au chargement / après une action locale / rechargement.
     const onPurchase = () => void load()
     window.addEventListener("rtul-purchases", onPurchase)
     return () => {
       stopped = true
-      window.clearInterval(timer)
       window.removeEventListener("rtul-purchases", onPurchase)
     }
   }, [])

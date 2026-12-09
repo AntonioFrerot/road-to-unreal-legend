@@ -284,10 +284,12 @@ type State = {
   accounts: StoredAccount[]
   purchases: Purchase[]
   credited: string[]
+  /** Alertes OBS (polling overlay). true par défaut. */
+  obsOverlayEnabled: boolean
 }
 
 function emptyState(): State {
-  return { accounts: [], purchases: [], credited: [] }
+  return { accounts: [], purchases: [], credited: [], obsOverlayEnabled: true }
 }
 
 function normalizeState(value: Partial<State> | null): State {
@@ -338,6 +340,7 @@ function normalizeState(value: Partial<State> | null): State {
     }),
     purchases,
     credited,
+    obsOverlayEnabled: value?.obsOverlayEnabled !== false,
   }
 }
 
@@ -845,19 +848,36 @@ function buildOverlayAlerts(state: State): OverlayAlert[] {
 export async function listOverlayPurchaseAlerts(cursor: string | null): Promise<{
   cursor: string
   items: OverlayAlert[]
+  disabled?: boolean
 }> {
   const { state } = await load()
+  if (!state.obsOverlayEnabled) {
+    return { cursor: cursor ?? "", items: [], disabled: true }
+  }
   const ordered = buildOverlayAlerts(state)
   const latest = ordered.at(-1)?.id ?? ""
-  if (!cursor) return { cursor: latest, items: [] }
+  if (!cursor) return { cursor: latest, items: [], disabled: false }
 
   const index = ordered.findIndex((item) => item.id === cursor)
   if (index === -1) {
     // Curseur inconnu / ancien format : ne pas rejouer l’historique.
-    return { cursor: latest, items: [] }
+    return { cursor: latest, items: [], disabled: false }
   }
 
-  return { cursor: latest || cursor, items: ordered.slice(index + 1) }
+  return { cursor: latest || cursor, items: ordered.slice(index + 1), disabled: false }
+}
+
+export async function setObsOverlayEnabled(token: string | undefined, enabled: boolean) {
+  return exclusive(() =>
+    update((state) => {
+      const account = state.accounts.find((item) => item.sessionToken === token)
+      if (!account || !isSiteAdmin(account.pseudo)) {
+        return { ok: false as const, error: "Cette action est réservée." }
+      }
+      state.obsOverlayEnabled = enabled
+      return { ok: true as const, obsOverlayEnabled: state.obsOverlayEnabled }
+    }),
+  )
 }
 
 export async function accountHistory(token: string | undefined) {
@@ -912,6 +932,7 @@ export async function adminSnapshot(token: string | undefined) {
   const current = state.accounts.find((account) => account.sessionToken === token)
   if (!current || !isSiteAdmin(current.pseudo)) return null
   return {
+    obsOverlayEnabled: state.obsOverlayEnabled !== false,
     accounts: state.accounts
       .map((account) => ({
         id: account.id,

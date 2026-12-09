@@ -498,15 +498,23 @@ body {
 .header-recharge,
 .header-profile {
   display: inline-flex;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  max-width: 9.5rem;
   height: 2rem;
   align-items: center;
   gap: 0.35rem;
+  overflow: hidden;
   padding: 0 0.7rem;
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
+}
+
+.header-profile-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-recharge svg,

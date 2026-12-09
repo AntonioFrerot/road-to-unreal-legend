@@ -77,9 +77,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // Une seule lecture au chargement de la page (pas de polling).
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 60_000)
-    return () => window.clearInterval(timer)
   }, [])
 
   function openAuth(challenge?: ChallengeChoice, mode: AuthMode = "create") {

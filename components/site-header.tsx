@@ -173,9 +173,9 @@ export function SiteHeader() {
               Recharger
             </button>
             {account ? (
-              <Link href="/profil" className="header-profile header-profile-bar" onClick={() => setMenuOpen(false)}>
+              <Link href="/profil" className="header-profile header-profile-bar" title={account.pseudo} onClick={() => setMenuOpen(false)}>
                 {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" /> : <UserRound />}
-                Profil
+                <span className="header-profile-name">{account.pseudo}</span>
               </Link>
             ) : (
               <button type="button" className="header-profile header-profile-bar" onClick={() => openAuth()}>
@@ -210,7 +210,7 @@ export function SiteHeader() {
               {account ? (
                 <Link href="/profil" className="btn btn-quiet min-h-11 px-3 text-[0.68rem] tracking-[0.12em]" onClick={() => setMenuOpen(false)}>
                   {account.hasAvatar ? <img src={`/api/avatars/${account.id}?v=${encodeURIComponent(account.avatarUpdatedAt ?? "")}`} alt="" className="h-4 w-4 rounded-full object-cover" /> : <UserRound className="h-4 w-4" />}
-                  Profil
+                  {account.pseudo}
                 </Link>
               ) : (
                 <button
