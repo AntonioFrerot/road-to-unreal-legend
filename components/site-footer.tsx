@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { AdminEntry } from "@/components/admin-entry"
-import { TwitchWatchButton } from "@/components/twitch-picker"
+import { TwitchGlyph } from "@/components/icons"
+import { antonioTwitchUrl } from "@/config/links"
 
 const NAV = [
   { href: "/", label: "Accueil" },
@@ -24,10 +25,15 @@ export function SiteFooter() {
             Événement communautaire.
           </p>
           <div className="mt-5 flex flex-col gap-2">
-            <TwitchWatchButton
-              label="Twitch"
+            <a
+              href={antonioTwitchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-white"
-            />
+            >
+              <TwitchGlyph />
+              <span>Twitch</span>
+            </a>
           </div>
         </div>
         <div>

@@ -33,14 +33,14 @@ export function DonateButton() {
 
 export function TwitchChannels() {
   return (
-    <div className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3 sm:gap-4">
-      {twitchChannels.map((channel, index) => (
+    <div className="mx-auto flex w-full max-w-3xl justify-center">
+      {twitchChannels.map((channel) => (
         <a
           key={channel.id}
           href={channel.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={index === 1 ? "channel-card channel-card-mirror" : "channel-card"}
+          className="channel-card w-full max-w-sm"
         >
           <img src={`/channels/${channel.id}.png`} alt="" className="channel-avatar" />
           <span className="flex items-center gap-2 text-electric">

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { eventConfig } from "@/config/event"
 import { DonateButton, TwitchChannels } from "@/components/actions"
 import { Container, CountUp, Reveal } from "@/components/ui"
 import type { RankedDonor } from "@/lib/ranking"
@@ -11,11 +10,7 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden pt-28 pb-4 sm:pt-32">
       <Container className="flex flex-col items-center text-center">
-        <p className="text-[0.78rem] font-semibold tracking-[0.34em] text-electric uppercase">
-          À partir du {eventConfig.startDay}
-          <span className="ml-3 text-white/70">{eventConfig.startYear}</span>
-        </p>
-        <h1 className="font-display mt-4 max-w-[14ch] text-[clamp(2.7rem,13vw,8rem)] leading-[0.82] tracking-[0.03em] [text-shadow:0_10px_40px_rgba(8,8,15,0.65)]">
+        <h1 className="font-display max-w-[14ch] text-[clamp(2.7rem,13vw,8rem)] leading-[0.82] tracking-[0.03em] [text-shadow:0_10px_40px_rgba(8,8,15,0.65)]">
           <span className="block">ROAD TO</span>
           <span className="text-aurora block">UNREAL LEGEND</span>
         </h1>

@@ -9,12 +9,9 @@ export const twitchChannels = [
     name: "antoniofrerot",
     url: "https://www.twitch.tv/antoniofrerot",
   },
-  {
-    id: "andrewfrerot",
-    name: "andrewfrerot",
-    url: "https://www.twitch.tv/andrewfrerot",
-  },
 ] as const
+
+export const antonioTwitchUrl = twitchChannels[0].url
 
 export const links = {
   paypal: "",
