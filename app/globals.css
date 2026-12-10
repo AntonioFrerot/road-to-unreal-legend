@@ -2101,6 +2101,9 @@ img.challenge-motif.challenge-motif-xl {
 .wheel-rotor {
   transform-box: view-box;
   transform-origin: 120px 120px;
+  transform: rotate(0deg);
+  transition: none;
+  will-change: transform;
 }
 
 .wheel-slice-value {

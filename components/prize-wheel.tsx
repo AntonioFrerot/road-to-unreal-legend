@@ -93,7 +93,7 @@ export function PrizeWheel() {
   function applyRotation(angle: number) {
     rotationRef.current = angle
     const node = rotorRef.current
-    if (node) node.setAttribute("transform", `rotate(${angle} ${CX} ${CY})`)
+    if (node) node.style.transform = `rotate(${angle}deg)`
   }
 
   useEffect(() => {
@@ -143,9 +143,11 @@ export function PrizeWheel() {
         void refresh()
         return
       }
-      const landing = 360 - (index * SLICE + SLICE / 2)
+      const landing = (360 - (index * SLICE + SLICE / 2)) % 360
       const from = rotationRef.current
-      const target = Math.floor(from / 360) * 360 + 360 * 6 + landing
+      const current = ((from % 360) + 360) % 360
+      const delta = (landing - current + 360) % 360
+      const target = from + 360 * 6 + delta
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       if (reduce) {
         applyRotation(target)
@@ -153,6 +155,10 @@ export function PrizeWheel() {
         setSpinning(false)
         void refresh()
         return
+      }
+      if (frameRef.current != null) {
+        window.cancelAnimationFrame(frameRef.current)
+        frameRef.current = null
       }
       const duration = 5200
       const started = performance.now()
@@ -273,7 +279,7 @@ export function PrizeWheel() {
                 </defs>
                 <circle cx={CX} cy={CY} r="116" fill="none" stroke="url(#wheel-rim)" strokeWidth="7" />
                 <circle cx={CX} cy={CY} r="110.5" fill="none" stroke="rgba(8,8,15,0.85)" strokeWidth="3" />
-                <g ref={rotorRef} className="wheel-rotor" transform={`rotate(0 ${CX} ${CY})`}>
+                <g ref={rotorRef} className="wheel-rotor">
                   {wheelPrizes.map((prize, index) => {
                     const mid = index * SLICE + SLICE / 2
                     return (
