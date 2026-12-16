@@ -8,7 +8,7 @@ import { Podium } from "@/components/podium"
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden pt-28 pb-4 sm:pt-32">
+    <section className="hero-home relative overflow-hidden pt-28 pb-4 sm:pt-32">
       <Container className="flex flex-col items-center text-center">
         <h1 className="font-display max-w-[14ch] text-[clamp(2.7rem,13vw,8rem)] leading-[0.82] tracking-[0.03em] [text-shadow:0_10px_40px_rgba(8,8,15,0.65)]">
           <span className="block">ROAD TO</span>
@@ -47,7 +47,92 @@ export function Concept() {
     <section id="concept" className="scroll-mt-28 pt-6 pb-4 md:pt-8 md:pb-6">
       <Container>
         <style>{`
+          .channel-face { display: contents !important; }
+          .channel-tile { display: none !important; }
           @media (max-width: 720px) {
+            .channel-pair {
+              gap: 0.7rem !important;
+            }
+            .channel-face {
+              display: none !important;
+            }
+            .channel-card {
+              display: flex !important;
+              align-items: stretch !important;
+              justify-content: center !important;
+              min-height: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+              border-radius: 1.35rem !important;
+              text-align: center !important;
+            }
+            .channel-card::before,
+            .channel-card::after {
+              display: none !important;
+            }
+            .channel-tile {
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: center !important;
+              justify-content: center !important;
+              gap: 0.55rem !important;
+              width: 100% !important;
+              padding: 1rem 0.45rem 0.85rem !important;
+            }
+            .channel-tile-avatar {
+              width: 4rem !important;
+              height: 4rem !important;
+              border-radius: 999px !important;
+              object-fit: cover !important;
+              box-shadow: 0 0 0 3px rgba(8, 8, 15, 0.9), 0 0 0 5px rgba(56, 189, 248, 0.85) !important;
+            }
+            .channel-tile-discord {
+              display: grid !important;
+              place-items: center !important;
+              color: #fff !important;
+              background: linear-gradient(160deg, #7289da, #5865f2 55%, #3c45a5) !important;
+              box-shadow: 0 0 0 3px rgba(8, 8, 15, 0.9), 0 0 0 5px rgba(88, 101, 242, 0.95) !important;
+            }
+            .channel-tile-discord svg {
+              width: 2.15rem !important;
+              height: 2.15rem !important;
+            }
+            .channel-tile-name {
+              font-family: var(--font-display) !important;
+              font-size: 1.05rem !important;
+              line-height: 1 !important;
+              letter-spacing: 0.01em !important;
+              color: #fff !important;
+            }
+            .channel-tile-chip {
+              display: inline-flex !important;
+              align-items: center !important;
+              gap: 0.28rem !important;
+              font-size: 0.62rem !important;
+              font-weight: 650 !important;
+              letter-spacing: 0.14em !important;
+              text-transform: uppercase !important;
+              line-height: 1 !important;
+            }
+            .channel-tile-chip svg {
+              width: 0.8rem !important;
+              height: 0.8rem !important;
+            }
+            .channel-tile-chip-twitch {
+              color: #7dd3fc !important;
+            }
+            .channel-tile-chip-discord {
+              color: #a5b4fc !important;
+            }
+            .infinity-poster {
+              margin-top: 1rem !important;
+            }
+            .hero-home {
+              padding-bottom: 0 !important;
+            }
+            #concept {
+              padding-top: 0 !important;
+            }
             .infinity-scene {
               aspect-ratio: 2.28 / 1 !important;
               object-position: center 17% !important;

@@ -416,6 +416,11 @@ export function isSiteAdmin(pseudo: string) {
   return siteAdmins.some((admin) => pseudo.localeCompare(admin, "fr", { sensitivity: "base" }) === 0)
 }
 
+/** Contournement local uniquement : Antonio peut tourner sans don hors Vercel. */
+function canSpinWithoutDonation(pseudo: string) {
+  return process.env.VERCEL !== "1" && samePseudo(pseudo, "Antonio")
+}
+
 export async function adjustJetons(token: string | undefined, pseudo: unknown, amount: unknown, direction: unknown) {
   const typed = typeof pseudo === "string" ? pseudo.trim() : ""
   const jetons = typeof amount === "number" ? amount : Number(amount)
@@ -445,7 +450,7 @@ function present(account: StoredAccount): PublicAccount {
     balanceCents: account.balanceCents || 0,
     hasAvatar: Boolean(account.avatarExt),
     avatarUpdatedAt: account.avatarUpdatedAt ?? null,
-    hasDonated: account.hasDonated === true,
+    hasDonated: account.hasDonated === true || canSpinWithoutDonation(account.pseudo),
     nextSpinAt: nextSpinAt(account.wheelSpunAt),
     admin: isSiteAdmin(account.pseudo),
   }
@@ -696,7 +701,7 @@ export async function spinWheel(token: string | undefined) {
       }
       const account = state.accounts.find((item) => item.sessionToken === token)
       if (!account) return { ok: false as const, error: "Connectez-vous ou créez un compte pour tourner la roue." }
-      if (!account.hasDonated) {
+      if (!account.hasDonated && !canSpinWithoutDonation(account.pseudo)) {
         return { ok: false as const, error: "Faites un don avec votre pseudo pour tourner la roue." }
       }
       const now = Date.now()

@@ -13,6 +13,8 @@ export const twitchChannels = [
 
 export const antonioTwitchUrl = twitchChannels[0].url
 
+export const discordInviteUrl = "https://discord.com/invite/CHhc6ZeeE8"
+
 export const links = {
   paypal: "",
   streamlabs: "",

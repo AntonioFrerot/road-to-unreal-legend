@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { useAccount } from "@/components/account-provider"
 import { wheelColors, wheelPrizes } from "@/config/wheel"
@@ -93,12 +93,19 @@ export function PrizeWheel() {
   function applyRotation(angle: number) {
     rotationRef.current = angle
     const node = rotorRef.current
-    if (node) node.style.transform = `rotate(${angle}deg)`
+    if (!node) return
+    // SVG rotate(cx,cy) : rotation fiable autour du centre (sans CSS transform).
+    node.setAttribute("transform", `rotate(${angle} ${CX} ${CY})`)
+    node.style.transform = ""
   }
+
+  useLayoutEffect(() => {
+    if (!open) return
+    applyRotation(rotationRef.current)
+  })
 
   useEffect(() => {
     if (!open) return
-    applyRotation(rotationRef.current)
     const tick = () => setNow(Date.now())
     tick()
     const timer = window.setInterval(tick, 30_000)
@@ -148,19 +155,12 @@ export function PrizeWheel() {
       const current = ((from % 360) + 360) % 360
       const delta = (landing - current + 360) % 360
       const target = from + 360 * 6 + delta
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      if (reduce) {
-        applyRotation(target)
-        setWon(jetons)
-        setSpinning(false)
-        void refresh()
-        return
-      }
       if (frameRef.current != null) {
         window.cancelAnimationFrame(frameRef.current)
         frameRef.current = null
       }
-      const duration = 5200
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      const duration = reduce ? 1800 : 5200
       const started = performance.now()
       const frame = (time: number) => {
         const progress = Math.min(1, (time - started) / duration)

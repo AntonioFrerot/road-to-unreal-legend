@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { AdminEntry } from "@/components/admin-entry"
-import { TwitchGlyph } from "@/components/icons"
-import { antonioTwitchUrl } from "@/config/links"
+import { DiscordGlyph, TwitchGlyph } from "@/components/icons"
+import { antonioTwitchUrl, discordInviteUrl } from "@/config/links"
 
 const NAV = [
   { href: "/", label: "Accueil" },
@@ -33,6 +33,15 @@ export function SiteFooter() {
             >
               <TwitchGlyph />
               <span>Twitch</span>
+            </a>
+            <a
+              href={discordInviteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-white"
+            >
+              <DiscordGlyph />
+              <span>Discord</span>
             </a>
           </div>
         </div>
