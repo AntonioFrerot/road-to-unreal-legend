@@ -107,7 +107,7 @@ export function Concept() {
             .channel-tile-chip {
               display: inline-flex !important;
               align-items: center !important;
-              gap: 0.28rem !important;
+              gap: 0.45rem !important;
               font-size: 0.62rem !important;
               font-weight: 650 !important;
               letter-spacing: 0.14em !important;
@@ -123,6 +123,9 @@ export function Concept() {
             }
             .channel-tile-chip-discord {
               color: #a5b4fc !important;
+            }
+            .channel-tile-label {
+              margin-left: 0.2rem !important;
             }
             .infinity-poster {
               margin-top: 1rem !important;

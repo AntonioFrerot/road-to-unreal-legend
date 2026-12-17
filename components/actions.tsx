@@ -80,7 +80,7 @@ export function TwitchChannels() {
               <span className="text-[0.68rem] tracking-[0.2em] uppercase">Discord</span>
             </span>
             <span className="discord-title font-display leading-none tracking-[0.03em]">
-              Rejoins le serveur<span className="discord-line"><span className="discord-space"> </span>Discord</span>
+              Rejoins le serveur Discord
             </span>
           </span>
         </span>
@@ -91,7 +91,7 @@ export function TwitchChannels() {
           <span className="channel-tile-name">Rejoins-nous</span>
           <span className="channel-tile-chip channel-tile-chip-discord">
             <DiscordGlyph />
-            Discord
+            <span className="channel-tile-label">Discord</span>
           </span>
         </span>
       </a>

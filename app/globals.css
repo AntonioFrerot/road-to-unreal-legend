@@ -440,13 +440,13 @@ body {
 }
 
 .discord-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
   min-height: clamp(1.05rem, 2.2vw, 1.55rem);
   font-size: clamp(0.95rem, 7.4cqi, 1.55rem);
-  white-space: nowrap;
+  line-height: 1.05;
+  white-space: normal;
+  text-align: center;
 }
 
 .channel-discord-mark {
